@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.2</title>
+<title>The Howling Meeple Companion v10.3</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -311,7 +311,12 @@ function renderAll(){applyFilters();renderTags();renderQueue();renderCollection(
 function tagByName(name){return tags.find(t=>String(t.name).toLowerCase()===name.toLowerCase())||null}
 function gameHasNamedTag(gameId,name){const tag=tagByName(name);return !!tag&&(gameTagMap.get(gameId)||new Set()).has(tag.id)}
 async function setNamedTag(gameId,name,on=true){
- const tag=tagByName(name);if(!tag)throw new Error(`Household tag "${name}" is missing. Run the v9.2 SQL once.`);
+ let tag=tagByName(name);
+ if(!tag){
+  const {data,error}=await sb.from('household_tags').insert({household_id:householdId,name,created_by:user.id}).select().single();
+  if(error)throw new Error(`Could not create the "${name}" tag: ${error.message}`);
+  tag=data;tags.push(tag)
+ }
  const set=gameTagMap.get(gameId)||new Set();
  if(on&&!set.has(tag.id)){const {error}=await sb.from('game_tags').insert({household_id:householdId,game_id:gameId,tag_id:tag.id,created_by:user.id});if(error)throw error;set.add(tag.id)}
  else if(!on&&set.has(tag.id)){const {error}=await sb.from('game_tags').delete().eq('household_id',householdId).eq('game_id',gameId).eq('tag_id',tag.id);if(error)throw error;set.delete(tag.id)}
