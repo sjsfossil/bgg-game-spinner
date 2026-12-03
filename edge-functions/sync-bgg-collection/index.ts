@@ -246,8 +246,7 @@ Deno.serve(async (request: Request) => {
 
     await admin.from("household_settings").upsert({
       household_id: householdId,
-      bgg_username: username,
-      updated_at: now, /* v10.12: only include Dized fields while the sitemap loaded; when it did not, omitting the keys keeps existing dized_url values (upsert only touches columns present in the payload). */ ...(dized.ok ? { dized_url: dizedUrlForName(text(item?.name) ?? "", dized), dized_checked_at: now } : {}),
+      bgg_username: username, updated_at: now,
     }, { onConflict: "household_id" });
 
     // Choose new or stale/missing-detail games for controlled enrichment.
