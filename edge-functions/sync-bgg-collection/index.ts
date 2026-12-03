@@ -44,7 +44,13 @@ const namesFor = (links: any[], type: string): string[] =>
     .map((link) => String(link?.["@_value"] ?? "").trim())
     .filter(Boolean);
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)); /* v10.12: Dized tutorial detection. Dized publishes no public API, so each sync reads Dized's public game sitemap once and matches owned games by normalized name to the Dized slug (the last path segment of https://app.dized.com/game/<opaque-id>/<slug>). games.dized_url is the detected field; games with no Dized tutorial keep dized_url NULL. If the sitemap cannot be fetched, the sync still completes and Dized data just goes stale: dized_url and dized_checked_at are left out of the upsert payload, so existing values are preserved. Known Dized slug typos are covered by DIZED_SLUG_OVERRIDES below (e.g. "assassins-creedr-brotherhood-of-venice"); "boop" matches its slug directly (Dized also lists a separate "boooop" entry). */
+const DIZED_SITEMAP_URL = "https://app.dized.com/sitemap-games.xml"; const DIZED_SITEMAP_TIMEOUT_MS = 15000;
+const DIZED_SLUG_OVERRIDES: Record<string, string> = { "assassins-creed-brotherhood-of-venice": "assassins-creedr-brotherhood-of-venice" };
+function normalizeDizedName(name: string): string { return (name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+type DizedSitemap = { ok: boolean; entries: number; bySlug: Map<string, string> };
+async function fetchDizedSitemap(): Promise<DizedSitemap> { const empty: DizedSitemap = { ok: false, entries: 0, bySlug: new Map() }; try { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), DIZED_SITEMAP_TIMEOUT_MS); const response = await fetch(DIZED_SITEMAP_URL, { signal: controller.signal }); clearTimeout(timer); if (!response.ok) { console.error("[dized] sitemap fetch failed", response.status); return empty; } const xml = await response.text(); const bySlug = new Map<string, string>(); const locPattern = /<loc>([^<]+)<\/loc>/g; let match: RegExpExecArray | null; while ((match = locPattern.exec(xml)) !== null) { const url = match[1].trim(); const slug = url.split("/").filter(Boolean).pop(); if (slug && url.includes("/game/")) bySlug.set(slug, url); } console.log(`[dized] sitemap loaded: ${bySlug.size} game URLs`); return { ok: true, entries: bySlug.size, bySlug }; } catch (e) { console.error("[dized] sitemap fetch failed", e); return empty; } } 
+function dizedUrlForName(name: string, sitemap: DizedSitemap): string | null { const normalized = normalizeDizedName(name); const slug = DIZED_SLUG_OVERRIDES[normalized] ?? normalized; return sitemap.bySlug.get(slug) ?? null; }
 
 // Stage A (v10.6): same link filtering as namesFor, but keeps the BGG id so
 // an expansion link can be matched against the owned-expansion set built
@@ -177,6 +183,9 @@ Deno.serve(async (request: Request) => {
     const existing = new Map((existingRows ?? []).map((row: any) => [Number(row.bgg_id), row]));
 
     const now = new Date().toISOString();
+    /* v10.12: Dized sitemap fetched once per sync; on failure dized.ok is false and the upsert below leaves dized_url untouched. */ const dized = await fetchDizedSitemap();
+    let dizedMatched = 0;
+    let dizedUnmatched = 0;
 
     // BGG can occasionally return the same object more than once in a collection
     // response. PostgreSQL cannot update the same conflict target twice inside one
@@ -204,7 +213,7 @@ Deno.serve(async (request: Request) => {
         image_url: text(item?.image),
         thumbnail_url: text(item?.thumbnail),
         last_bgg_sync: now,
-        updated_at: now,
+        updated_at: now, /* v10.12: only include Dized fields while the sitemap loaded; when it did not, omitting the keys keeps existing dized_url values (upsert only touches columns present in the payload). */ ...(dized.ok ? { dized_url: dizedUrlForName(text(item?.name) ?? "", dized), dized_checked_at: now } : {}),
       };
     }).filter((row: any) => row.bgg_id && row.name);
 
@@ -213,7 +222,7 @@ Deno.serve(async (request: Request) => {
       rowMap.set(Number(row.bgg_id), row);
     }
     const baseRows = Array.from(rowMap.values());
-    const duplicatesRemoved = mappedRows.length - baseRows.length;
+    const duplicatesRemoved = mappedRows.length - baseRows.length; if (dized.ok) { for (const row of baseRows) { if (row.dized_url) dizedMatched += 1; else dizedUnmatched += 1; } console.log(`[dized] matched ${dizedMatched} of ${baseRows.length} owned games (${dizedUnmatched} without a Dized tutorial)`); } else { console.log("[dized] sitemap unavailable; dized_url left unchanged"); }
 
     if (duplicatesRemoved > 0) {
       console.log(`Removed ${duplicatesRemoved} duplicate BGG collection row(s) before upsert.`);
@@ -238,7 +247,7 @@ Deno.serve(async (request: Request) => {
     await admin.from("household_settings").upsert({
       household_id: householdId,
       bgg_username: username,
-      updated_at: now,
+      updated_at: now, /* v10.12: only include Dized fields while the sitemap loaded; when it did not, omitting the keys keeps existing dized_url values (upsert only touches columns present in the payload). */ ...(dized.ok ? { dized_url: dizedUrlForName(text(item?.name) ?? "", dized), dized_checked_at: now } : {}),
     }, { onConflict: "household_id" });
 
     // Choose new or stale/missing-detail games for controlled enrichment.
@@ -309,8 +318,7 @@ Deno.serve(async (request: Request) => {
           artists: namesFor(links, "boardgameartist"),
           publishers: namesFor(links, "boardgamepublisher"),
           families: namesFor(links, "boardgamefamily"),
-          detail_synced_at: now,
-          updated_at: now,
+          detail_synced_at: now, updated_at: now,
         };
 
         const { error } = await admin.from("games")
@@ -336,7 +344,7 @@ Deno.serve(async (request: Request) => {
       artworkAdded,
       detailsProcessed,
       detailsRemaining: detailsRemaining ?? 0,
-      duplicatesRemoved,
+      duplicatesRemoved, dized: { ok: dized.ok, sitemapEntries: dized.entries, matched: dizedMatched, unmatched: dizedUnmatched },
     });
   } catch (error) {
     console.error(error);
