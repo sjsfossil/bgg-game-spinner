@@ -168,7 +168,6 @@ Deno.serve(async (request: Request) => {
       }
       return true;
     });
-    console.log("Stage A diagnostics", { collectionItems: collectionItems.length, baseGameItems: baseGameItems.length, ownedExpansionIds: ownedExpansionIds.size, expansionItems: expansionItems.length, subtypes: [...new Set(collectionItems.map((i: any) => String(i?.["@_subtype"])))], sampleKeys: Object.keys(collectionItems[0] ?? {}) });
     if (!collectionItems.length) return json({ error: text(collectionParsed?.message) || "No owned base games were returned." }, 404);
 
     const { data: existingRows, error: existingError } = await admin.from("games")
