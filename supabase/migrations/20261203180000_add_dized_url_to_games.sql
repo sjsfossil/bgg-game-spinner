@@ -1,0 +1,30 @@
+-- Stage A (v10.7) -- Teach: Dized tutorial link (display only)
+--
+-- Pre-change snapshot (Supabase SQL Editor, 2026-12-03, before this change):
+--   public.games: 36 columns. The "dized_url" column was already present
+--   (text, nullable, position 19) with every value NULL, so the up step
+--   below is a no-op on the live database; this file records the column
+--   as a versioned migration. 1,008 total rows; 879 owned boardgame rows.
+--   Panda Royale (bgg_id 398996) exists as an owned boardgame row.
+--   No data rows were modified by this migration.
+--
+-- Up: add a nullable text column "dized_url" to public.games.
+--   It holds a direct Dized tutorial URL when one is known for a game.
+--   It starts empty for every row: Dized uses opaque IDs that cannot be
+--   derived from a game name, and no direct Dized URL is known for any
+--   game yet (none was found for Azul or for Exceed: BlazBlue - Jin Box).
+--   When it is empty the app falls back to a Google site:dized.com search
+--   for that game's Dized tutorial.
+--   The sync edge function's enrichment update must NOT overwrite this
+--   column: it is not in that update's column list
+--   (supabase/functions/sync-bgg-collection/index.ts, "const update").
+--
+-- Down: drop the column (see the commented statement at the end of this
+--   file). Dropping the column removes only the stored Dized URLs;
+--   no other table and no existing data row is affected.
+--
+-- Up
+alter table public.games
+  add column if not exists dized_url text null;
+-- Down (rollback): run only this statement to undo the up step.
+-- alter table public.games drop column if exists dized_url;
