@@ -46,6 +46,24 @@ const namesFor = (links: any[], type: string): string[] =>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Stage A (v10.6): same link filtering as namesFor, but keeps the BGG id so
+// an expansion link can be matched against the owned-expansion set built
+// from the collection response. Returns only expansions Seth owns.
+const expansionsFor = (
+  links: any[],
+  ownedIds: Set<number>,
+): { bgg_id: number; name: string }[] =>
+  links
+    .filter((link) => link?.["@_type"] === "boardgameexpansion")
+    .map((link) => ({
+      bgg_id: n(link?.["@_id"]),
+      name: String(link?.["@_value"] ?? "").trim(),
+    }))
+    .filter(
+      (e): e is { bgg_id: number; name: string } =>
+        e.bgg_id !== null && ownedIds.has(e.bgg_id) && e.name.length > 0,
+    );
+
 async function bggFetch(url: string, token: string): Promise<Response> {
   return await fetch(url, {
     headers: {
@@ -93,7 +111,7 @@ Deno.serve(async (request: Request) => {
 
     const collectionUrl =
       `https://boardgamegeek.com/xmlapi2/collection?username=${encodeURIComponent(username)}` +
-      `&own=1&stats=1&excludesubtype=boardgameexpansion`;
+      `&own=1&stats=1`;
 
     let collectionResponse: Response | null = null;
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -109,6 +127,19 @@ Deno.serve(async (request: Request) => {
     const collectionXml = await collectionResponse.text();
     const collectionParsed = parser.parse(collectionXml);
     const collectionItems = arr(collectionParsed?.items?.item);
+    // Stage A (v10.6): owned expansions are display-only. They are never
+    // upserted as games rows and never enter enrichment; only their BGG ids
+    // are kept, in memory, so a base game's expansion links can be matched
+    // against the expansions Seth actually owns.
+    const ownedExpansionIds = new Set<number>();
+    const baseGameItems = collectionItems.filter((item: any) => {
+      if (item?.["@_subtype"] === "boardgameexpansion") {
+        const expansionId = n(item?.["@_objectid"]);
+        if (expansionId !== null) ownedExpansionIds.add(expansionId);
+        return false;
+      }
+      return true;
+    });
     if (!collectionItems.length) return json({ error: text(collectionParsed?.message) || "No owned base games were returned." }, 404);
 
     const { data: existingRows, error: existingError } = await admin.from("games")
@@ -122,7 +153,7 @@ Deno.serve(async (request: Request) => {
     // BGG can occasionally return the same object more than once in a collection
     // response. PostgreSQL cannot update the same conflict target twice inside one
     // INSERT ... ON CONFLICT statement, so deduplicate by BGG ID before batching.
-    const mappedRows = collectionItems.map((item: any) => {
+    const mappedRows = baseGameItems.map((item: any) => {
       const stats = item?.stats ?? {};
       const rating = stats?.rating ?? {};
       const bggId = n(item?.["@_objectid"]);
@@ -219,7 +250,16 @@ Deno.serve(async (request: Request) => {
         const boardGameRank = ranks.find((rank: any) => rank?.["@_name"] === "boardgame");
         const rankValue = boardGameRank?.["@_value"] === "Not Ranked" ? null : n(boardGameRank?.["@_value"]);
 
-        const update = {
+        // Stage A (v10.6): owned-expansion note. Fail soft: if the expansion
+      // mapping fails for this game, store an empty list and let the rest
+      // of the enrichment (and the sync) complete.
+      let expansions: { bgg_id: number; name: string }[] = [];
+      try {
+        expansions = expansionsFor(links, ownedExpansionIds);
+      } catch {
+        expansions = [];
+      }
+      const update = {
           name: primaryName ? String(primaryName) : undefined,
           description: text(item?.description),
           year_published: n(item?.yearpublished?.["@_value"]),
@@ -234,7 +274,8 @@ Deno.serve(async (request: Request) => {
           weight: n(ratings?.averageweight?.["@_value"]),
           rating_count: n(ratings?.usersrated?.["@_value"]),
           bgg_rank: rankValue,
-          mechanics: namesFor(links, "boardgamemechanic"),
+          expansions,
+        mechanics: namesFor(links, "boardgamemechanic"),
           categories: namesFor(links, "boardgamecategory"),
           designers: namesFor(links, "boardgamedesigner"),
           artists: namesFor(links, "boardgameartist"),
