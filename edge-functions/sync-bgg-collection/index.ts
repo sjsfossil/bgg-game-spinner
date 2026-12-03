@@ -131,16 +131,44 @@ Deno.serve(async (request: Request) => {
     // upserted as games rows and never enter enrichment; only their BGG ids
     // are kept, in memory, so a base game's expansion links can be matched
     // against the expansions Seth actually owns.
+    // Stage A (v10.6): BGG's collection response reports subtype "boardgame"
+    // for every item (including expansions), so the item subtype cannot split
+    // expansions from base games. Fetch the owned expansions separately with
+    // BGG's subtype filter and use their BGG ids as the owned-expansion set.
+    // Expansions are still never upserted as rows. If this fetch fails, the
+    // sync continues with the subtype check only (best effort).
+    let expansionItems: any[] = [];
+    try {
+      const expansionUrl = "https://boardgamegeek.com/xmlapi2/collection?username=" + encodeURIComponent(username) + "&own=1&subtype=boardgameexpansion";
+      let expansionResponse: Response | null = null;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        expansionResponse = await bggFetch(expansionUrl, bggToken);
+        if (expansionResponse.status !== 202) break;
+        await sleep(5000);
+      }
+      if (expansionResponse?.ok) {
+        expansionItems = arr(parser.parse(await expansionResponse.text())?.items?.item);
+      } else {
+        console.error("BGG expansion collection fetch failed", expansionResponse?.status);
+      }
+    } catch (e) {
+      console.error("BGG expansion collection fetch failed", e);
+    }
     const ownedExpansionIds = new Set<number>();
+    for (const item of expansionItems) {
+      const expansionId = n(item?.["@_objectid"]);
+      if (expansionId !== null) ownedExpansionIds.add(expansionId);
+    }
     const baseGameItems = collectionItems.filter((item: any) => {
-      if (item?.["@_subtype"] === "boardgameexpansion") {
+      const itemId = n(item?.["@_objectid"]);
+      if (item?.["@_subtype"] === "boardgameexpansion" || (itemId !== null && ownedExpansionIds.has(itemId))) {
         const expansionId = n(item?.["@_objectid"]);
         if (expansionId !== null) ownedExpansionIds.add(expansionId);
         return false;
       }
       return true;
     });
-    console.log("Stage A diagnostics", { collectionItems: collectionItems.length, baseGameItems: baseGameItems.length, ownedExpansionIds: ownedExpansionIds.size, subtypes: [...new Set(collectionItems.map((i: any) => String(i?.["@_subtype"])))], sampleKeys: Object.keys(collectionItems[0] ?? {}) });
+    console.log("Stage A diagnostics", { collectionItems: collectionItems.length, baseGameItems: baseGameItems.length, ownedExpansionIds: ownedExpansionIds.size, expansionItems: expansionItems.length, subtypes: [...new Set(collectionItems.map((i: any) => String(i?.["@_subtype"])))], sampleKeys: Object.keys(collectionItems[0] ?? {}) });
     if (!collectionItems.length) return json({ error: text(collectionParsed?.message) || "No owned base games were returned." }, 404);
 
     const { data: existingRows, error: existingError } = await admin.from("games")
