@@ -49,7 +49,7 @@ const DIZED_SITEMAP_URL = "https://app.dized.com/sitemap-games.xml"; const DIZED
 const DIZED_SLUG_OVERRIDES: Record<string, string> = { "assassins-creed-brotherhood-of-venice": "assassins-creedr-brotherhood-of-venice" };
 function normalizeDizedName(name: string): string { return (name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
 type DizedSitemap = { ok: boolean; entries: number; bySlug: Map<string, string> };
-async function fetchDizedSitemap(): Promise<DizedSitemap> { const empty: DizedSitemap = { ok: false, entries: 0, bySlug: new Map() }; try { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), DIZED_SITEMAP_TIMEOUT_MS); const response = await fetch(DIZED_SITEMAP_URL, { signal: controller.signal }); clearTimeout(timer); if (!response.ok) { console.error("[dized] sitemap fetch failed", response.status); return empty; } const xml = await response.text(); const bySlug = new Map<string, string>(); const locPattern = /<loc>([^<]+)<\/loc>/g; let match: RegExpExecArray | null; while ((match = locPattern.exec(xml))) { const url = match[1].trim(); const slug = url.split("/").filter(Boolean).pop(); if (slug && url.includes("/game/")) bySlug.set(slug, url); } console.log(`[dized] sitemap loaded: ${bySlug.size} game URLs`); return { ok: true, entries: bySlug.size, bySlug }; } catch (e) { console.error("[dized] sitemap fetch failed", e); return empty; } }
+async function fetchDizedSitemap(): Promise<DizedSitemap> { const empty: DizedSitemap = { ok: false, entries: 0, bySlug: new Map() }; try { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), DIZED_SITEMAP_TIMEOUT_MS); const response = await fetch(DIZED_SITEMAP_URL, { signal: controller.signal }); clearTimeout(timer); if (!response.ok) { console.error("[dized] sitemap fetch failed", response.status); return empty; } const xml = await response.text(); const bySlug = new Map<string, string>(); const locPattern = /<loc>([^<]+)<\/loc>/g; let match: RegExpExecArray | null; while ((match = locPattern.exec(xml)) !== null) { const url = match[1].trim(); const slug = url.split("/").filter(Boolean).pop(); if (slug && url.includes("/game/")) bySlug.set(slug, url); } console.log(`[dized] sitemap loaded: ${bySlug.size} game URLs`); return { ok: true, entries: bySlug.size, bySlug }; } catch (e) { console.error("[dized] sitemap fetch failed", e); return empty; } }
 function dizedUrlForName(name: string, sitemap: DizedSitemap): string | null { const normalized = normalizeDizedName(name); const slug = DIZED_SLUG_OVERRIDES[normalized] ?? normalized; return sitemap.bySlug.get(slug) ?? null; }
 
 // Stage A (v10.6): same link filtering as namesFor, but keeps the BGG id so
@@ -88,6 +88,7 @@ Deno.serve(async (request: Request) => {
     const authorization = request.headers.get("Authorization");
     if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign-in is required." }, 401);
     const userToken = authorization.slice(7);
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const bggToken = Deno.env.get("BGG_API_TOKEN") ?? "";
@@ -126,13 +127,12 @@ Deno.serve(async (request: Request) => {
     }
 
     if (!collectionResponse) return json({ error: "BGG returned no response." }, 502);
-    if (collectionResponse.status === 202) return json({ error: "BGG is still preparing the collection. Wait one minute and try again." }, 202);
+    if (collectionResponse.status === 202) return json({ error: "BGG is still preparing the collection. Wait one minute and try again." }, 503);
     if (!collectionResponse.ok) return json({ error: `BGG collection request returned HTTP ${collectionResponse.status}.` }, 502);
 
     const collectionXml = await collectionResponse.text();
     const collectionParsed = parser.parse(collectionXml);
     const collectionItems = arr(collectionParsed?.items?.item);
-
     // Stage A (v10.6): owned expansions are display-only. They are never
     // upserted as games rows and never enter enrichment; only their BGG ids
     // are kept, in memory, so a base game's expansion links can be matched
@@ -190,10 +190,12 @@ Deno.serve(async (request: Request) => {
       if ((pageRows ?? []).length < 1000) break;
     }
     const existing = new Map(existingRows.map((row: any) => [Number(row.bgg_id), row]));
+
     const now = new Date().toISOString();
     /* v10.12: Dized sitemap fetched once per sync; on failure dized.ok is false and the upsert below leaves dized_url untouched. */ const dized = await fetchDizedSitemap();
     let dizedMatched = 0;
     let dizedUnmatched = 0;
+
     // BGG can occasionally return the same object more than once in a collection
     // response. PostgreSQL cannot update the same conflict target twice inside one
     // INSERT ... ON CONFLICT statement, so deduplicate by BGG ID before batching.
@@ -220,53 +222,43 @@ Deno.serve(async (request: Request) => {
         image_url: text(item?.image),
         thumbnail_url: text(item?.thumbnail),
         last_bgg_sync: now,
-        updated_at: now, /* v10.12: only include Dized fields while the sitemap loaded; when it did not, omitting the keys keeps existing dized_url values (upsert only touches columns present in the payload). */
+        updated_at: now, /* v10.12: only include Dized fields while the sitemap loaded; when it did not, omitting the keys keeps existing dized_url values (upsert only touches columns present in the payload). */ ...(dized.ok ? { dized_url: dizedUrlForName(text(item?.name) ?? "", dized), dized_checked_at: now } : {}),
       };
     }).filter((row: any) => row.bgg_id && row.name);
+
     const rowMap = new Map<number, any>();
     for (const row of mappedRows) {
       rowMap.set(Number(row.bgg_id), row);
     }
     const baseRows = Array.from(rowMap.values());
-    const duplicatesRemoved = mappedRows.length - baseRows.length;
-    if (dized.ok) {
-      for (const row of baseRows) {
-        const url = dizedUrlForName(row.name, dized);
-        if (url) {
-          row.dized_url = url;
-          row.dized_checked_at = now;
-          dizedMatched++;
-        } else {
-          dizedUnmatched++;
-        }
-      }
-    }
+    const duplicatesRemoved = mappedRows.length - baseRows.length; if (dized.ok) { for (const row of baseRows) { if (row.dized_url) dizedMatched += 1; else dizedUnmatched += 1; } console.log(`[dized] matched ${dizedMatched} of ${baseRows.length} owned games (${dizedUnmatched} without a Dized tutorial)`); } else { console.log("[dized] sitemap unavailable; dized_url left unchanged"); }
+
     if (duplicatesRemoved > 0) {
       console.log(`Removed ${duplicatesRemoved} duplicate BGG collection row(s) before upsert.`);
     }
+
     const newGames = baseRows.filter((row: any) => !existing.has(row.bgg_id)).length;
     const artworkAdded = baseRows.filter((row: any) =>
       row.image_url && !existing.get(row.bgg_id)?.image_url
     ).length;
+
     const { error: markError } = await admin.from("games")
       .update({ owned: false, updated_at: now })
       .eq("household_id", householdId);
     if (markError) return json({ error: markError.message }, 500);
+
     for (let i = 0; i < baseRows.length; i += 100) {
       const { error } = await admin.from("games")
         .upsert(baseRows.slice(i, i + 100), { onConflict: "household_id,bgg_id" });
       if (error) return json({ error: error.message }, 500);
     }
-
     await admin.from("household_settings").upsert({
       household_id: householdId,
-      bgg_username: username,
-      updated_at: now,
+      bgg_username: username, updated_at: now,
     }, { onConflict: "household_id" });
 
+
     // Choose new or stale/missing-detail games for controlled enrichment.
-    // The detail fetch is best-effort: failures are skipped and details
-    // already synced are refreshed only after a few weeks.
     const { data: candidates, error: candidateError } = await admin.from("games")
       .select("id,bgg_id,detail_synced_at")
       .eq("household_id", householdId)
@@ -278,9 +270,15 @@ Deno.serve(async (request: Request) => {
 
     for (let i = 0; i < (candidates ?? []).length; i += 20) {
       const batch = (candidates ?? []).slice(i, i + 20);
-      const ids = batch.map((game: any) => game.bgg_id).join(",");
-      const detailResponse = await bggFetch(`https://boardgamegeek.com/xmlapi2/thing?id=${ids}&stats=1`, bggToken);
-      if (!detailResponse.ok) continue;
+      const ids = batch.map((row: any) => row.bgg_id).join(",");
+      const detailResponse = await bggFetch(
+        `https://boardgamegeek.com/xmlapi2/thing?id=${ids}&stats=1`,
+        bggToken,
+      );
+      if (!detailResponse.ok) {
+        console.error("BGG detail batch failed", detailResponse.status, ids);
+        continue;
+      }
       const detailParsed = parser.parse(await detailResponse.text());
       const detailItems = arr(detailParsed?.items?.item);
       for (const item of detailItems as any[]) {
@@ -306,21 +304,21 @@ Deno.serve(async (request: Request) => {
           expansions = [];
         }
       const update = {
-        name: primaryName ? String(primaryName) : undefined,
-        description: text(item?.description),
-        year_published: n(item?.yearpublished?.["@_value"]),
-        min_players: n(item?.minplayers?.["@_value"]),
-        max_players: n(item?.maxplayers?.["@_value"]),
-        min_play_time: n(item?.minplaytime?.["@_value"]),
-        max_play_time: n(item?.maxplaytime?.["@_value"]) ?? n(item?.playingtime?.["@_value"]),
-        min_age: n(item?.minage?.["@_value"]),
-        image_url: text(item?.image),
-        thumbnail_url: text(item?.thumbnail),
-        average_rating: n(ratings?.average?.["@_value"]),
-        weight: n(ratings?.averageweight?.["@_value"]),
-        rating_count: n(ratings?.usersrated?.["@_value"]),
-        bgg_rank: rankValue,
-        expansions,
+          name: primaryName ? String(primaryName) : undefined,
+          description: text(item?.description),
+          year_published: n(item?.yearpublished?.["@_value"]),
+          min_players: n(item?.minplayers?.["@_value"]),
+          max_players: n(item?.maxplayers?.["@_value"]),
+          min_play_time: n(item?.minplaytime?.["@_value"]),
+          max_play_time: n(item?.maxplaytime?.["@_value"]) ?? n(item?.playingtime?.["@_value"]),
+          min_age: n(item?.minage?.["@_value"]),
+          image_url: text(item?.image),
+          thumbnail_url: text(item?.thumbnail),
+          average_rating: n(ratings?.average?.["@_value"]),
+          weight: n(ratings?.averageweight?.["@_value"]),
+          rating_count: n(ratings?.usersrated?.["@_value"]),
+          bgg_rank: rankValue,
+          expansions,
         mechanics: namesFor(links, "boardgamemechanic"),
         categories: namesFor(links, "boardgamecategory"),
         designers: namesFor(links, "boardgamedesigner"),
