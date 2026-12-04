@@ -176,11 +176,20 @@ Deno.serve(async (request: Request) => {
     });
     if (!collectionItems.length) return json({ error: text(collectionParsed?.message) || "No owned base games were returned." }, 404);
 
-    const { data: existingRows, error: existingError } = await admin.from("games")
-      .select("id,bgg_id,image_url,thumbnail_url,detail_synced_at")
-      .eq("household_id", householdId);
-    if (existingError) return json({ error: existingError.message }, 500);
-    const existing = new Map((existingRows ?? []).map((row: any) => [Number(row.bgg_id), row]));
+    // PostgREST returns at most 1,000 rows per request by default, but the
+    // games table holds more than 1,000 rows, so fetch all pages: otherwise
+    // the rows past the first page look "new" on every sync.
+    const existingRows: any[] = [];
+    for (let page = 0; ; page++) {
+      const { data: pageRows, error: existingError } = await admin.from("games")
+        .select("id,bgg_id,image_url,thumbnail_url,detail_synced_at")
+        .eq("household_id", householdId)
+        .range(page * 1000, page * 1000 + 999);
+      if (existingError) return json({ error: existingError.message }, 500);
+      existingRows.push(...(pageRows ?? []));
+      if ((pageRows ?? []).length < 1000) break;
+    }
+    const existing = new Map(existingRows.map((row: any) => [Number(row.bgg_id), row]));
 
     const now = new Date().toISOString();
     /* v10.12: Dized sitemap fetched once per sync; on failure dized.ok is false and the upsert below leaves dized_url untouched. */ const dized = await fetchDizedSitemap();
