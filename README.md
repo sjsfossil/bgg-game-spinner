@@ -1,6 +1,6 @@
 # The Howling Meeple Companion
 
-A household board-game companion built around a BoardGameGeek collection. The current product foundation supports game-night selection, BGG synchronization, household tags, a queue, completed-play logging, history, recommendations, learning links, statistics, and collection health.
+A household board-game companion built around a BoardGameGeek collection. The current product foundation supports game-night selection, BGG synchronization, automatic Dized tutorial detection, a queue, completed-play logging, history, recommendations, learning links, statistics, and collection health.
 
 ## Deployment
 
