@@ -128,7 +128,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <label class="field"><span>Players</span><input id="players" type="number" min="1" placeholder="Any"></label>
 <label class="field"><span>Maximum time</span><select id="time"><option value="">Any</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label>
 </div>
-<div class="row" style="margin-top:12px"><span class="muted" style="font-weight:700">Game night:</span><button type="button" data-preset="tuesday">Tuesday</button><button type="button" data-preset="mia">Mia</button><button type="button" data-preset="family">Family</button><button type="button" data-preset="big">Big table</button></div><div class="filter-switch" style="margin-top:12px"><input id="dizedOnly" type="checkbox"><label for="dizedOnly"><strong>Dized tutorials only</strong><div class="mode-note">Only include games you have confirmed have a Dized tutorial.</div></label></div>
+<div class="row" style="margin-top:12px"><span class="muted" style="font-weight:700">Game night:</span><button type="button" data-preset="tuesday">Tuesday</button><button type="button" data-preset="mia">Mia</button><button type="button" data-preset="family">Family</button><button type="button" data-preset="big">Big table</button></div><div class="filter-switch" style="margin-top:12px"><input id="dizedOnly" type="checkbox"><label for="dizedOnly"><strong>Dized tutorials only</strong><div class="mode-note">Only include games with a Dized tutorial.</div></label></div>
  
 </div>
 <div class="grid4">
@@ -304,7 +304,7 @@ function renderAll(){applyFilters();renderQueue();renderCollection();renderHealt
 function selectionExplanation(g){
  const p=[],pc=num(el.players.value),tm=num(el.time.value);
  if(pc!=null)p.push(`fits ${pc} player${pc===1?'':'s'}`);if(tm!=null&&g.max_play_time)p.push(`fits your ${tm}-minute limit`);
- if(el.scope.value==='unplayed'&&Number(g.num_plays)===0)p.push('has no logged BGG plays');if(el.dizedOnly.checked)p.push('has a confirmed Dized tutorial');
+ if(el.scope.value==='unplayed'&&Number(g.num_plays)===0)p.push('has no logged BGG plays');if(el.dizedOnly.checked)p.push('has a Dized tutorial');
  const last=gameLastPlayed(g.id),days=last?Math.floor((Date.now()-last)/86400000):null;
  if(el.mode.value==='highest')p.push(`is one of your highest-rated matches at ${Number(g.average_rating||0).toFixed(1)} on BGG`);
  else if(el.mode.value==='overdue')p.push(last?`has not been logged here for ${days} days`:'has no app play logged yet');
@@ -312,7 +312,7 @@ function selectionExplanation(g){
  else p.push(`was randomly selected from ${eligible.length} matching game${eligible.length===1?'':'s'}`);
  return p.length?p.map((x,i)=>i?x:x.charAt(0).toUpperCase()+x.slice(1)).join(' • '):'Selected from your eligible collection.'
 }
-function renderLearningState(g){el.learningBadges.innerHTML=g.dized_url?'<span class="learn-badge available">✓ Dized available</span>':'<span class="learn-badge">Dized not confirmed</span>';}
+function renderLearningState(g){el.learningBadges.innerHTML=g.dized_url?'<span class="learn-badge available">✓ Dized available</span>':'<span class="learn-badge">No Dized tutorial</span>';}
  
  
 function gameLastPlayed(id){const x=plays.find(p=>p.game_id===id);return x?new Date(x.played_at):null}
