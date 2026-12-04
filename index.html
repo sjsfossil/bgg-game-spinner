@@ -15,7 +15,7 @@
 .card{background:rgba(19,29,50,.96);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0;box-shadow:0 16px 38px rgba(0,0,0,.23)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .between{justify-content:space-between}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px} .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-button,.button,label.file-label{appearance:none;border:1px solid var(--line);border-radius:14px;padding:12px 15px;background:var(--panel2);color:var(--text);font-weight:800;font-size:1rem;cursor:pointer;text-decoration:none;text-align:center} button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent} button.play{background:var(--green);color:#061109;border-color:transparent} button.pass{background:#374151} button.danger{background:#7f1d1d} button:disabled{opacity:.48;cursor:not-allowed}
+button,.button,label.file-label{appearance:none;border:1px solid var(--line);border-radius:14px;padding:12px 15px;background:var(--panel2);color:var(--text);font-weight:800;font-size:1rem;cursor:pointer;text-decoration:none;text-align:center} button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent} button.play{background:var(--green);color:#061109;border-color:transparent} button.pass{background:#374151} button.danger{background:#7f1d1d} button:disabled{opacity:.48;cursor:not-allowed} #spin{background:linear-gradient(135deg,#c084fc,#7c3aed 55%,#6d28d9);border:1px solid rgba(255,255,255,.5);color:#fff;font-size:1.18rem;letter-spacing:.05em;box-shadow:0 12px 32px rgba(124,58,237,.55),inset 0 1px 0 rgba(255,255,255,.35);opacity:1} #spin:hover{filter:brightness(1.15)} #spin:active{transform:translateY(1px)} #spin:disabled{background:#334155;border-color:var(--line);color:#94a3b8;box-shadow:none;opacity:.65;cursor:not-allowed}
 .notice{border:1px solid #3b82f6;background:rgba(30,64,175,.2);border-radius:15px;padding:14px;line-height:1.45}.notice.success{border-color:#22c55e;background:rgba(20,83,45,.28)}
 input,select,textarea{width:100%;background:#0d1728;color:var(--text);border:1px solid var(--line);border-radius:13px;padding:12px;font-size:1rem} textarea{min-height:90px;resize:vertical} input[type=file]{display:none}
 .field{display:flex;flex-direction:column;gap:7px} .field span{font-size:.84rem;color:var(--muted);font-weight:750} .hidden{display:none!important}
@@ -132,7 +132,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
  
 </div>
 <div class="grid4">
-<div class="stat"><strong id="ownedCount">0</strong><span>Owned</span></div><div class="stat"><strong id="eligibleCount">0</strong><span>Eligible</span></div><div class="stat"><strong id="unplayedCount">0</strong><span>Unplayed</span></div><div class="stat"><strong id="healthScoreMini">0%</strong><span>Health</span></div>
+<div class="stat"><strong id="ownedCount">—</strong><span>Owned</span></div><div class="stat"><strong id="eligibleCount">—</strong><span>Eligible</span></div><div class="stat"><strong id="unplayedCount">—</strong><span>Unplayed</span></div><div class="stat"><strong id="healthScoreMini">—</strong><span>Health</span></div>
 </div>
 <div class="card wheel-card">
 <div class="wheel-stage"><div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="620" height="620"></canvas></div></div>
@@ -239,8 +239,8 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
       <div class="side-value" id="sideDized">Off</div>
     </div>
     <div class="side-panel side-stats">
-      <div><strong id="sideOwned">0</strong><span>Games in Collection</span></div>
-      <div><strong id="sideEligible">0</strong><span>Eligible Tonight</span></div>
+      <div><strong id="sideOwned">—</strong><span>Games in Collection</span></div>
+      <div><strong id="sideEligible">—</strong><span>Eligible Tonight</span></div>
     </div>
   </aside>
 </div>
@@ -254,7 +254,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </section>
 
 <section id="tab-health" class="tab-panel hidden">
-<div class="card"><h2>Collection Health</h2><div class="grid3"><div class="stat"><strong id="healthScore">0%</strong><span>Health score</span></div><div class="stat"><strong id="playedPct">0%</strong><span>Collection played</span></div><div class="stat"><strong id="recentPlays">0</strong><span>Plays last 30 days</span></div> </div><div class="health-bar" style="margin-top:16px"><div id="healthFill" class="health-fill"></div></div></div>
+<div class="card"><h2>Collection Health</h2><div class="grid3"><div class="stat"><strong id="healthScore">—</strong><span>Health score</span></div><div class="stat"><strong id="playedPct">—</strong><span>Collection played</span></div><div class="stat"><strong id="recentPlays">—</strong><span>Plays last 30 days</span></div> </div><div class="health-bar" style="margin-top:16px"><div id="healthFill" class="health-fill"></div></div></div>
 <div class="grid2"><div class="card"><h3>Needs attention</h3><div id="healthWarnings"></div></div><div class="card"><h3>Suggested challenge</h3><div id="healthChallenge"></div></div></div>
 <div class="card"><h3>Collection statistics</h3><div id="statsDetail"></div></div>
 </section>
@@ -262,7 +262,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="tab-history" class="tab-panel hidden"><div class="card"><h2>Play History</h2><div id="playHistory">No plays logged.</div></div><div class="card"><h2>Pass History</h2><div id="passHistory">No passes yet.</div></div></section>
 
 <section id="tab-settings" class="tab-panel hidden">
-<div class="card"><h2>Collection sync</h2><div class="grid2"><label class="field"><span>BGG username</span><input id="bggUsername"></label><button id="syncBgg" class="primary" style="align-self:end">Sync with BGG</button></div><div id="syncStatusDisplay" class="grid3" style="margin-top:12px"><div class="stat"><strong id="lastSyncAt" style="font-size:1rem">Not synced yet</strong><span>Last sync</span></div><div class="stat"><strong id="syncOwnedCount">0</strong><span>Owned games</span></div><div class="stat"><strong id="syncBaseCount">0</strong><span>Owned base games</span></div></div><div class="row" style="margin-top:12px"><button id="syncNow">Sync Now</button><span id="lastSyncResult" class="muted">Last sync result: Not synced yet</span></div><div class="row" style="margin-top:12px"><label class="file-label" for="csv">Import BGG CSV</label><input id="csv" type="file" accept=".csv,text/csv"><button id="reloadDb">Reload Database</button></div><div id="syncStatus" class="status"></div><div id="syncSummary" class="grid4 hidden" style="margin-top:14px"><div class="stat"><strong id="syncTotal">0</strong><span>Owned synced</span></div><div class="stat"><strong id="syncNew">0</strong><span>New games</span></div><div class="stat"><strong id="syncArt">0</strong><span>Artwork added</span></div><div class="stat"><strong id="syncRemaining">0</strong><span>Details remaining</span></div></div></div>
+<div class="card"><h2>Collection sync</h2><div class="grid2"><label class="field"><span>BGG username</span><input id="bggUsername"></label><button id="syncBgg" class="primary" style="align-self:end">Sync with BGG</button></div><div id="syncStatusDisplay" class="grid3" style="margin-top:12px"><div class="stat"><strong id="lastSyncAt" style="font-size:1rem">Not synced yet</strong><span>Last sync</span></div><div class="stat"><strong id="syncOwnedCount">—</strong><span>Owned games</span></div><div class="stat"><strong id="syncBaseCount">—</strong><span>Owned base games</span></div></div><div class="row" style="margin-top:12px"><button id="syncNow">Sync Now</button><span id="lastSyncResult" class="muted">Last sync result: Not synced yet</span></div><div class="row" style="margin-top:12px"><label class="file-label" for="csv">Import BGG CSV</label><input id="csv" type="file" accept=".csv,text/csv"><button id="reloadDb">Reload Database</button></div><div id="syncStatus" class="status"></div><div id="syncSummary" class="grid4 hidden" style="margin-top:14px"><div class="stat"><strong id="syncTotal">—</strong><span>Owned synced</span></div><div class="stat"><strong id="syncNew">—</strong><span>New games</span></div><div class="stat"><strong id="syncArt">—</strong><span>Artwork added</span></div><div class="stat"><strong id="syncRemaining">—</strong><span>Details remaining</span></div></div></div>
 <div id="developerTools" class="card hidden">
   <h2>Developer Tools</h2>
   <p class="muted small" style="margin-bottom:12px">Use these tools to test Supabase Edge Functions without changing your collection manually.</p>
@@ -290,7 +290,7 @@ const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('passw
 const ctx=el.wheel.getContext('2d');
 let user=null,householdId=null,games=[],eligible=[],plays=[],passes=[],queue=[],current=null,rotation=0,spinning=false;
 
-function status(t,m,c=''){t.textContent=m;t.className='status '+c} function num(v){if(v==null||String(v).trim()==='')return null;const n=Number(v);return Number.isFinite(n)?n:null} function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function status(t,m,c=''){t.textContent=m;t.className='status '+c} function num(v){if(v==null||String(v).trim()==='')return null;const n=Number(v);return Number.isFinite(n)?n:null} function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))} function decodeEntities(s){const t=document.createElement('textarea');t.innerHTML=String(s??'');return t.value}
 function parseCSV(text){const rows=[];let row=[],field='',q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'){if(q&&n==='"'){field+='"';i++}else q=!q}else if(c===','&&!q){row.push(field);field=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(field);field='';if(row.some(x=>x!==''))rows.push(row);row=[]}else field+=c}if(field||row.length){row.push(field);rows.push(row)}if(rows.length<2)return[];const h=rows[0].map(x=>x.trim().toLowerCase());return rows.slice(1).map(v=>Object.fromEntries(h.map((x,i)=>[x,v[i]??''])))}
 function csvGame(r){return{user_id:user.id,household_id:householdId,bgg_id:num(r.objectid),name:r.objectname||r.name||'',year_published:num(r.yearpublished),owned:String(r.own)==='1',num_plays:num(r.numplays)||0,item_type:r.itemtype||'',min_players:num(r.minplayers),max_players:num(r.maxplayers),min_play_time:num(r.minplaytime),max_play_time:num(r.maxplaytime)||num(r.playingtime),average_rating:num(r.average)||num(r.baverage),weight:num(r.avgweight),comment:r.comment||'',updated_at:new Date().toISOString()}}
 
