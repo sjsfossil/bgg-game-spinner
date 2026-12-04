@@ -407,7 +407,7 @@ el.reloadDb.onclick=loadAll;el.syncNow.onclick=()=>el.syncBgg.click();el.syncBgg
   const {data,error}=await sb.functions.invoke('sync-bgg-collection',{body:{username,householdId,detailLimit:100}});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
-  status(el.syncStatus,`Sync complete. ${data.total} owned games updated. ${data.detailsProcessed} games received rich details this run.` + (data.dized?.ok ? ' Dized: ' + data.dized.matched + ' matched, ' + data.dized.unmatched + ' without a tutorial.' : ' Dized data unavailable.'),'ok');lastSyncResult=`Sync complete. ${data.total} owned games updated. ${data.detailsProcessed} games received rich details this run. ${data.detailsRemaining||0} details remaining.`;
+  status(el.syncStatus,`Sync complete. ${data.total} owned games updated. ${data.detailsProcessed} games received rich details this run.` + (data.dized?.ok ? ' Dized: ' + data.dized.matched + ' matched, ' + data.dized.unmatched + ' without a tutorial.' : ' Dized data unavailable.'),'ok');lastSyncResult=`Sync complete. ${data.total} owned games updated. ${data.detailsProcessed} games received rich details this run. ${data.detailsRemaining||0} details remaining.` + (data.dized?.ok ? ' Dized: ' + data.dized.matched + ' matched, ' + data.dized.unmatched + ' without a tutorial.' : ' Dized data unavailable.');
   el.syncTotal.textContent=data.total||0;el.syncNew.textContent=data.newGames||0;el.syncArt.textContent=data.artworkAdded||0;el.syncRemaining.textContent=data.detailsRemaining||0;
   el.syncSummary.classList.remove('hidden');
   await loadAll();
