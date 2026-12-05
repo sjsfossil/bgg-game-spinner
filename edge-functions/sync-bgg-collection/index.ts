@@ -45,6 +45,14 @@ const namesFor = (links: any[], type: string): string[] =>
     .filter(Boolean);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)); /* v10.12: Dized tutorial detection. Dized publishes no public API, so each sync reads Dized's public game sitemap once and matches owned games by normalized name to the Dized slug (the last path segment of https://app.dized.com/game/<opaque-id>/<slug>). games.dized_url is the detected field; games with no Dized tutorial keep dized_url NULL. If the sitemap cannot be fetched, the sync still completes and Dized data just goes stale: dized_url and dized_checked_at are left out of the upsert payload, so existing values are preserved. Known Dized slug typos are covered by DIZED_SLUG_OVERRIDES below (e.g. "assassins-creedr-brotherhood-of-venice"); "boop" matches its slug directly (Dized also lists a separate "boooop" entry). */
+// v10.14: constant-time string comparison, so the scheduled-call secret is not leaked by timing.
+function secretsEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 const DIZED_SITEMAP_URL = "https://app.dized.com/sitemap-games.xml"; const DIZED_SITEMAP_TIMEOUT_MS = 15000;
 const DIZED_SLUG_OVERRIDES: Record<string, string> = { "assassins-creed-brotherhood-of-venice": "assassins-creedr-brotherhood-of-venice" };
 function normalizeDizedName(name: string): string { return (name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
@@ -85,9 +93,28 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Only POST is supported." }, 405);
 
   try {
-    const authorization = request.headers.get("Authorization");
-    if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign-in is required." }, 401);
-    const userToken = authorization.slice(7);
+    // v10.14: scheduled-call path. A scheduler has no user JWT, so a shared secret
+    // (X-Sync-Secret, stored as a Supabase function secret) authenticates it. On this
+    // path the household and username are PINNED server-side from function secrets and
+    // are never taken from the caller. The user-JWT path   nchanged.
+    let body: any = {};
+    try { body = await request.json(); } catch { body = {}; }
+    const runStartedAt = new Date().toISOString();
+    let runTrigger = "manual";
+    let runHouseholdId: string | null = null;
+    let username: string;
+    let householdId: string;
+    let syncUserId: string;
+    const syncSecret = request.headers.get("x-sync-secret");
+    if (syncSecret !== null) {
+      runTrigger = "scheduled";
+      const expectedSecret = Deno.env.get("SYNC_SECRET") || "";
+      if (!expectedSecret || !secretsEqual(syncSecret, expectedSecret)) return json({ error: "Unauthorized" }, 401);
+      householdId = Deno.env.get("SYNC_HOUSEHOLD_ID") || "";
+      username = Deno.env.get("SYNC_BGG_USERNAME") || "";
+      syncUserId = Deno.env.get("SYNC_USER_ID") || "";
+      if (!householdId || !username || !syncUserId) return json({ error: "Scheduled sync is not configured" }, 500);
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -98,22 +125,29 @@ Deno.serve(async (request: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: userData, error: userError } = await admin.auth.getUser(userToken);
-    if (userError || !userData.user) return json({ error: "Your Supabase session could not be verified." }, 401);
+    if (syncSecret === null) {
+      const authorization = request.headers.get("Authorization");
+      if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign-in is required." }, 401);
+      const userToken = authorization.slice(7);
 
-    const body = await request.json();
-    const username = String(body?.username ?? "").trim();
-    const householdId = String(body?.householdId ?? "").trim();
+      const { data: userData, error: userError } = await admin.auth.getUser(userToken);
+      if (userError || !userData.user) return json({ error: "Your Supabase session could not be verified." }, 401);
+
+      username = String(body?.username ?? "").trim();
+      householdId = String(body?.householdId ?? "").trim();
+
+      if (!username || !householdId) return json({ error: "username and householdId are required." }, 400);
+
+      const { data: membership } = await admin.from("household_members")
+        .select("household_id")
+        .eq("household_id", householdId)
+        .eq("user_id", userData.user.id)
+        .maybeSingle();
+      if (!membership) return json({ error: "You are not a member of this household." }, 403);
+      syncUserId = userData.user.id;
+    }
     const detailLimit = Math.min(150, Math.max(0, Number(body?.detailLimit ?? 100)));
-
-    if (!username || !householdId) return json({ error: "username and householdId are required." }, 400);
-
-    const { data: membership } = await admin.from("household_members")
-      .select("household_id")
-      .eq("household_id", householdId)
-      .eq("user_id", userData.user.id)
-      .maybeSingle();
-    if (!membership) return json({ error: "You are not a member of this household." }, 403);
+    runHouseholdId = householdId;
 
     const collectionUrl =
       `https://boardgamegeek.com/xmlapi2/collection?username=${encodeURIComponent(username)}` +
@@ -205,7 +239,7 @@ Deno.serve(async (request: Request) => {
       const bggId = n(item?.["@_objectid"]);
       return {
         household_id: householdId,
-        user_id: userData.user.id,
+        user_id: syncUserId,
         bgg_id: bggId,
         name: text(item?.name) ?? "Unknown game",
         year_published: n(item?.yearpublished),
