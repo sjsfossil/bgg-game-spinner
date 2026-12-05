@@ -20,9 +20,8 @@ const parser = new XMLParser({
   trimValues: true,
   parseTagValue: false,
 });
-const arr = <T>(value: T | T[] | undefined): T[] =>
-  value === undefined ? [] : Array.isArray(value) ? value : [value];
-
+function arr<T>(value: T | T[] | undefined): T[] { return value === undefined ? [] : Array.isArray(value) ? value : [value]; }
+  
 const n = (value: unknown): number | null => {
   if (value === undefined || value === null || value === "" || value === "N/A") return null;
   const parsed = Number(value);
