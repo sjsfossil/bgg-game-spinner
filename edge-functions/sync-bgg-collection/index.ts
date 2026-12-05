@@ -96,7 +96,7 @@ Deno.serve(async (request: Request) => {
     // v10.14: scheduled-call path. A scheduler has no user JWT, so a shared secret
     // (X-Sync-Secret, stored as a Supabase function secret) authenticates it. On this
     // path the household and username are PINNED server-side from function secrets and
-    // are never taken from the caller. The user-JWT path   nchanged.
+    // are never taken from the caller. The user-JWT path in the guarded block below is unchanged.
     let body: any = {};
     try { body = await request.json(); } catch { body = {}; }
     const runStartedAt = new Date().toISOString();
