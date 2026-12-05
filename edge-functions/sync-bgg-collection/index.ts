@@ -102,7 +102,7 @@ async function fetchBggWithRetry(url: string, init: RequestInit): Promise<Respon
   throw lastError;
 }
 
-const DIZED_SITEMAP_URL = "https://app.dized.com/sitemap-games.xml"; const DIZED_SITEMAP_TIMEOUT_MS = 15000;
+const DIZED_SITEMAP_URL = "https://app.dized.com/sitemap-games.xml", DIZED_SITEMAP_TIMEOUT_MS = 15000;
 const DIZED_SLUG_OVERRIDES: Record<string, string> = { "assassins-creed-brotherhood-of-venice": "assassins-creedr-brotherhood-of-venice" };
 function normalizeDizedName(name: string): string { return (name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
 type DizedSitemap = { ok: boolean; entries: number; bySlug: Map<string, string> };
@@ -116,7 +116,8 @@ const expansionsFor = (
   links: any[],
   ownedIds: Set<number>,
 ): { bgg_id: number; name: string }[] =>
-  links
+  lin
+  s
     .filter((link) => link?.["@_type"] === "boardgameexpansion")
     .map((link) => ({
       bgg_id: n(link?.["@_id"]),
@@ -137,7 +138,7 @@ async function bggFetch(url: string, token: string): Promise<Response> {
   });
 }
 
-Deno.serve(async (request: Request) => {
+Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOString(); let runTrigger = "manual"; let runHouseholdId: string | null = null;
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Only POST is supported." }, 405);
 
@@ -148,9 +149,9 @@ Deno.serve(async (request: Request) => {
     // are never taken from the caller. The user-JWT path in the guarded block below is unchanged.
     let body: any = {};
     try { body = await request.json(); } catch { body = {}; }
-    const runStartedAt = new Date().toISOString();
-    let runTrigger = "manual";
-    let runHouseholdId: string | null = null;
+    // v10.14: run context is declared before try so the catch can log it.
+    // (runTrigger becomes "scheduled" on the scheduled-call path.)
+    // (runHouseholdId is set once the household is known.)
     let username: string;
     let householdId: string;
     let syncUserId: string;
@@ -158,17 +159,17 @@ Deno.serve(async (request: Request) => {
     if (syncSecret !== null) {
       runTrigger = "scheduled";
       const expectedSecret = Deno.env.get("SYNC_SECRET") || "";
-      if (!expectedSecret || !secretsEqual(syncSecret, expectedSecret)) return json({ error: "Unauthorized" }, 401);
+      if (!expectedSecret || !secretsEqual(syncSecret, expectedSecret)) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 401, error_message: "Unauthorized", started_at: runStartedAt }), json({ error: "Unauthorized" }, 401));
       householdId = Deno.env.get("SYNC_HOUSEHOLD_ID") || "";
       username = Deno.env.get("SYNC_BGG_USERNAME") || "";
       syncUserId = Deno.env.get("SYNC_USER_ID") || "";
-      if (!householdId || !username || !syncUserId) return json({ error: "Scheduled sync is not configured" }, 500);
+      if (!householdId || !username || !syncUserId) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: "Scheduled sync is not configured", started_at: runStartedAt }), json({ error: "Scheduled sync is not configured" }, 500));
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const bggToken = Deno.env.get("BGG_API_TOKEN") ?? "";
-    if (!bggToken) return json({ error: "BGG_API_TOKEN is not configured." }, 500);
+    if (!bggToken) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: "BGG_API_TOKEN is not configured.", started_at: runStartedAt }), json({ error: "BGG_API_TOKEN is not configured." }, 500));
 
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -176,23 +177,23 @@ Deno.serve(async (request: Request) => {
 
     if (syncSecret === null) {
       const authorization = request.headers.get("Authorization");
-      if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign-in is required." }, 401);
+      if (!authorization?.startsWith("Bearer ")) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 401, error_message: "Sign-in is required.", started_at: runStartedAt }), json({ error: "Sign-in is required." }, 401));
       const userToken = authorization.slice(7);
 
       const { data: userData, error: userError } = await admin.auth.getUser(userToken);
-      if (userError || !userData.user) return json({ error: "Your Supabase session could not be verified." }, 401);
+      if (userError || !userData.user) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 401, error_message: "Your Supabase session could not be verified.", started_at: runStartedAt }), json({ error: "Your Supabase session could not be verified." }, 401));
 
       username = String(body?.username ?? "").trim();
       householdId = String(body?.householdId ?? "").trim();
 
-      if (!username || !householdId) return json({ error: "username and householdId are required." }, 400);
+      if (!username || !householdId) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 400, error_message: "username and householdId are required.", started_at: runStartedAt }), json({ error: "username and householdId are required." }, 400));
 
       const { data: membership } = await admin.from("household_members")
         .select("household_id")
         .eq("household_id", householdId)
         .eq("user_id", userData.user.id)
         .maybeSingle();
-      if (!membership) return json({ error: "You are not a member of this household." }, 403);
+      if (!membership) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 403, error_message: "You are not a member of this household.", started_at: runStartedAt }), json({ error: "You are not a member of this household." }, 403));
       syncUserId = userData.user.id;
     }
     const detailLimit = Math.min(150, Math.max(0, Number(body?.detailLimit ?? 100)));
@@ -209,9 +210,9 @@ Deno.serve(async (request: Request) => {
       await sleep(5000);
     }
 
-    if (!collectionResponse) return json({ error: "BGG returned no response." }, 502);
-    if (collectionResponse.status === 202) return json({ error: "BGG is still preparing the collection. Wait one minute and try again." }, 503);
-    if (!collectionResponse.ok) return json({ error: `BGG collection request returned HTTP ${collectionResponse.status}.` }, 502);
+    if (!collectionResponse) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 502, error_message: "BGG returned no response.", started_at: runStartedAt }), json({ error: "BGG returned no response." }, 502));
+    if (collectionResponse.status === 202) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 503, error_message: "BGG is still preparing the collection. Wait one minute and try again.", started_at: runStartedAt }), json({ error: "BGG is still preparing the collection. Wait one minute and try again." }, 503));
+    if (!collectionResponse.ok) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 502, error_message: `BGG collection request returned HTTP ${collectionResponse.status}.`, started_at: runStartedAt }), json({ error: `BGG collection request returned HTTP ${collectionResponse.status}.` }, 502));
 
     const collectionXml = await collectionResponse.text();
     const collectionParsed = parser.parse(collectionXml);
@@ -257,7 +258,7 @@ Deno.serve(async (request: Request) => {
       }
       return true;
     });
-    if (!collectionItems.length) return json({ error: text(collectionParsed?.message) || "No owned base games were returned.", 404 });
+    if (!collectionItems.length) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 404, error_message: text(collectionParsed?.message) || "No owned base games were returned.", started_at: runStartedAt }), json({ error: text(collectionParsed?.message) || "No owned base games were returned.", 404 }));
 
     // PostgREST returns at most 1,000 rows per request by default, but the
     // games table holds more than 1,000 rows, so fetch all pages: otherwise
@@ -268,7 +269,7 @@ Deno.serve(async (request: Request) => {
         .select("id,bgg_id,image_url,thumbnail_url,detail_synced_at")
         .eq("household_id", householdId)
         .range(page * 1000, page * 1000 + 999);
-      if (existingError) return json({ error: existingError.message }, 500);
+      if (existingError) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: existingError.message, started_at: runStartedAt }), json({ error: existingError.message }, 500));
       existingRows.push(...(pageRows ?? []));
       if ((pageRows ?? []).length < 1000) break;
     }
@@ -328,12 +329,12 @@ Deno.serve(async (request: Request) => {
     const { error: markError } = await admin.from("games")
       .update({ owned: false, updated_at: now })
       .eq("household_id", householdId);
-    if (markError) return json({ error: markError.message }, 500);
+    if (markError) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: markError.message, started_at: runStartedAt }), json({ error: markError.message }, 500));
 
     for (let i = 0; i < baseRows.length; i += 100) {
       const { error } = await admin.from("games")
         .upsert(baseRows.slice(i, i + 100), { onConflict: "household_id,bgg_id" });
-      if (error) return json({ error: error.message }, 500);
+      if (error) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: error.message, started_at: runStartedAt }), json({ error: error.message }, 500));
     }
     await admin.from("household_settings").upsert({
       household_id: householdId,
@@ -452,7 +453,7 @@ Deno.serve(async (request: Request) => {
     }
     if (snapshotRecorded) console.log(`[burn-down] snapshot recorded: ${ownedCount} owned, ${playedCount} played, ${unplayedCount} unplayed`);
 
-    return json({
+await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "success", http_status: 200, owned_count: baseRows.length, dized_matched_count: dizedMatched, detail_synced_count: detailsProcessed, new_games_count: newGames, started_at: runStartedAt }); return json({
       username,
       total: baseRows.length,
       newGames,
@@ -465,6 +466,45 @@ Deno.serve(async (request: Request) => {
     });
   } catch (error) {
     console.error(error);
-    return json({ error: error instanceof Error ? error.message : "Unexpected synchronization error." }, 500);
+    await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: error instanceof Error ? error.message : "Unexpected synchronization error.", started_at: runStartedAt }); return json({ error: error instanceof Error ? error.message : "Unexpected synchronization error." }, 500);
   }
 });
+// v10.14: record one row per sync run in sync_runs. Logging never fails a sync:
+// the helper builds its own service-role client from env vars and swallows its
+// own errors. finished_at is stamped here so every row has an end time.
+async function logSyncRun(run: {
+  household_id: string | null;
+  trigger: string;
+  status: "success" | "failure";
+  http_status: number;
+  owned_count?: number | null;
+  dized_matched_count?: number | null;
+  detail_synced_count?: number | null;
+  new_games_count?: number | null;
+  error_message?: string | null;
+  started_at: string;
+}): Promise<void> {
+  try {
+    const url = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!url || !serviceKey) return;
+    const client = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    await client.from("sync_runs").insert({
+      household_id: run.household_id,
+      trigger: run.trigger,
+      status: run.status,
+      http_status: run.http_status,
+      owned_count: run.owned_count ?? null,
+      dized_matched_count: run.dized_matched_count ?? null,
+      detail_synced_count: run.detail_synced_count ?? null,
+      new_games_count: run.new_games_count ?? null,
+      error_message: run.error_message ?? null,
+      started_at: run.started_at,
+      finished_at: new Date().toISOString(),
+    });
+  } catch {
+    // Logging must never fail a sync.
+  }
+}
