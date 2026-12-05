@@ -116,8 +116,7 @@ const expansionsFor = (
   links: any[],
   ownedIds: Set<number>,
 ): { bgg_id: number; name: string }[] =>
-  lin
-  s
+  lin  ks
     .filter((link) => link?.["@_type"] === "boardgameexpansion")
     .map((link) => ({
       bgg_id: n(link?.["@_id"]),
@@ -349,7 +348,7 @@ Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOSt
       .eq("owned", true)
       .order("detail_synced_at", { ascending: true, nullsFirst: true })
       .limit(detailLimit);
-    if (candidateError) return json({ error: candidateError.message }, 500);
+    if (candidateError) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: candidateError.message, started_at: runStartedAt }), json({ error: candidateError.message }, 500));
     let detailsProcessed = 0;
 
     for (let i = 0; i < (candidates ?? []).length; i += 20) {
