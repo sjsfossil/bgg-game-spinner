@@ -256,7 +256,7 @@ Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOSt
       }
       return true;
     });
-    if (!collectionItems.length) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 404, error_message: text(collectionParsed?.message) || "No owned base games were returned.", started_at: runStartedAt }), json({ error: text(collectionParsed?.message) || "No owned base games were returned.", 404 }));
+    if (!collectionItems.length) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 404, error_message: text(collectionParsed?.message) || "No owned base games were returned.", started_at: runStartedAt }), json({ error: text(collectionParsed?.message) || "No owned base games were returned." }, 404));
 
     // PostgREST returns at most 1,000 rows per request by default, but the
     // games table holds more than 1,000 rows, so fetch all pages: otherwise
