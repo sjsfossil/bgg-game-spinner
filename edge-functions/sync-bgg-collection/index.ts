@@ -116,7 +116,7 @@ const expansionsFor = (
   links: any[],
   ownedIds: Set<number>,
 ): { bgg_id: number; name: string }[] =>
-  lin  ks
+  links
     .filter((link) => link?.["@_type"] === "boardgameexpansion")
     .map((link) => ({
       bgg_id: n(link?.["@_id"]),
