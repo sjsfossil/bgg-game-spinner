@@ -52,6 +52,55 @@ function secretsEqual(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+// v10.14: BGG fetch retry + timeout. Transient failures (429 / 5xx / network
+// retried up to 3 attempts with exponential backoff; 401/403/404 are never retried.
+// Each attempt has its own 30s timeout; the 202 poll loop keeps its own bound.
+const BGG_FETCH_TIMEOUT_MS = 30000;
+const BGG_RETRY_ATTEMPTS = 3;
+const BGG_RETRY_BASE_DELAY_MS = 1000;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchBggWithRetry(url: string, init: RequestInit): Promise<Response> {
+  let lastResponse: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= BGG_RETRY_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetchWithTimeout(url, init, BGG_FETCH_TIMEOUT_MS);
+      if (response.status === 429 || response.status >= 500) {
+        lastResponse = response;
+        if (attempt < BGG_RETRY_ATTEMPTS) {
+          let delayMs = BGG_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
+          if (response.status === 429) {
+            const retryAfter = Number(response.headers.get("Retry-After"));
+            if (Number.isFinite(retryAfter) && retryAfter > 0) delayMs = Math.min(30000, retryAfter * 1000);
+          }
+          await sleep(delayMs);
+          continue;
+        }
+        return response;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt < BGG_RETRY_ATTEMPTS) {
+        await sleep(BGG_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+        continue;
+      }
+      throw error;
+    }
+  }
+  if (lastResponse) return lastResponse;
+  throw lastError;
+}
 
 const DIZED_SITEMAP_URL = "https://app.dized.com/sitemap-games.xml"; const DIZED_SITEMAP_TIMEOUT_MS = 15000;
 const DIZED_SLUG_OVERRIDES: Record<string, string> = { "assassins-creed-brotherhood-of-venice": "assassins-creedr-brotherhood-of-venice" };
@@ -79,7 +128,7 @@ const expansionsFor = (
     );
 
 async function bggFetch(url: string, token: string): Promise<Response> {
-  return await fetch(url, {
+  return await fetchBggWithRetry(url, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/xml,text/xml",
@@ -305,12 +354,17 @@ Deno.serve(async (request: Request) => {
     for (let i = 0; i < (candidates ?? []).length; i += 20) {
       const batch = (candidates ?? []).slice(i, i + 20);
       const ids = batch.map((row: any) => row.bgg_id).join(",");
-      const detailResponse = await bggFetch(
+    let detailResponse: Response | null = null;
+    try {
+      detailResponse = await bggFetch(
         `https://boardgamegeek.com/xmlapi2/thing?id=${ids}&stats=1`,
-        bggToken,
+      bggToken,
       );
-      if (!detailResponse.ok) {
-        console.error("BGG detail batch failed", detailResponse.status, ids);
+    } catch (err) {
+      console.error("BGG detail batch failed", err, ids);
+    }
+      if (!detailResponse || !detailResponse.ok) {
+        console.error("BGG detail batch failed", detailResponse?.status, ids);
         continue;
       }
       const detailParsed = parser.parse(await detailResponse.text());
