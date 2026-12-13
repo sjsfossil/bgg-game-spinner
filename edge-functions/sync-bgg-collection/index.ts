@@ -194,7 +194,7 @@ Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOSt
       if (!membership) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 403, error_message: "You are not a member of this household.", started_at: runStartedAt }), json({ error: "You are not a member of this household." }, 403));
       syncUserId = userData.user.id;
     }
-    const detailLimit = Math.min(150, Math.max(0, Number(body?.detailLimit ?? 100)));
+    const detailLimit = Math.min(150, Math.max(0, Number(body?.detailLimit ?? 150)));
     runHouseholdId = householdId;
 
     const collectionUrl =
@@ -299,7 +299,10 @@ Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOSt
         min_play_time: n(stats?.["@_minplaytime"]),
         max_play_time: n(stats?.["@_maxplaytime"]) ?? n(stats?.["@_playingtime"]),
         average_rating: n(rating?.average?.["@_value"]),
-        weight: n(rating?.averageweight?.["@_value"]),
+        // v10.16: no weight here. BGG collection XML rating has no averageweight
+        // element (only usersrated/average/bayesaverage/stddev/median/ranks), so
+        // this was always null and the upsert wiped detail-enriched weights on
+        // every sync. Omitting the key preserves the enriched value.
         comment: text(item?.comment),
         image_url: text(item?.image),
         thumbnail_url: text(item?.thumbnail),
@@ -341,13 +344,28 @@ Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOSt
 
 
     // Choose new or stale/missing-detail games for controlled enrichment.
-    const { data: candidates, error: candidateError } = await admin.from("games")
+    // v10.16: enrich games missing weight first (backfill), then oldest detail.
+    const { data: missingWeight, error: candidateError } = await admin.from("games")
       .select("id,bgg_id,detail_synced_at")
       .eq("household_id", householdId)
       .eq("owned", true)
+      .is("weight", null)
       .order("detail_synced_at", { ascending: true, nullsFirst: true })
       .limit(detailLimit);
     if (candidateError) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: candidateError.message, started_at: runStartedAt }), json({ error: candidateError.message }, 500));
+    let candidates = missingWeight ?? [];
+    if (candidates.length < detailLimit) {
+      let staleQuery = admin.from("games")
+        .select("id,bgg_id,detail_synced_at")
+        .eq("household_id", householdId)
+        .eq("owned", true)
+        .order("detail_synced_at", { ascending: true, nullsFirst: true })
+        .limit(detailLimit - candidates.length);
+      if (candidates.length) staleQuery = staleQuery.not("id", "in", `(${candidates.map((r: any) => r.id).join(",")})`);
+      const { data: stale, error: staleError } = await staleQuery;
+      if (staleError) return (await logSyncRun({ household_id: runHouseholdId, trigger: runTrigger, status: "failure", http_status: 500, error_message: staleError.message, started_at: runStartedAt }), json({ error: staleError.message }, 500));
+      candidates = [...candidates, ...(stale ?? [])];
+    }
     let detailsProcessed = 0;
 
     for (let i = 0; i < (candidates ?? []).length; i += 20) {
@@ -402,7 +420,7 @@ Deno.serve(async (request: Request) => { const runStartedAt = new Date().toISOSt
           image_url: text(item?.image),
           thumbnail_url: text(item?.thumbnail),
           average_rating: n(ratings?.average?.["@_value"]),
-          weight: n(ratings?.averageweight?.["@_value"]),
+          ...(n(ratings?.averageweight?.["@_value"]) ? { weight: n(ratings?.averageweight?.["@_value"]) } : {}),
           rating_count: n(ratings?.usersrated?.["@_value"]),
           bgg_rank: rankValue,
           expansions,
