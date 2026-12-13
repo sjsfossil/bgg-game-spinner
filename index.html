@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.16</title>
+<title>The Howling Meeple Companion v10.17</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -416,7 +416,7 @@ el.reloadDb.onclick=loadAll;el.syncNow.onclick=()=>el.syncBgg.click();el.syncBgg
  el.syncBgg.disabled=true;el.syncSummary.classList.add('hidden');
  status(el.syncStatus,'Syncing your BGG collection. BGG may take a short time to prepare it…');
  try{
-  const {data,error}=await sb.functions.invoke('sync-bgg-collection',{body:{username,householdId,detailLimit:150}});
+  const {data,error}=await sb.functions.invoke('sync-bgg-collection',{body:{username,householdId,detailLimit:75}});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
   status(el.syncStatus,`Sync complete. ${data.total} owned games updated. ${data.detailsProcessed} games received rich details this run.` + (data.dized?.ok ? ' Dized: ' + data.dized.matched + ' matched, ' + data.dized.unmatched + ' without a tutorial.' : ' Dized data unavailable.'),'ok');lastSyncResult=`Sync complete. ${data.total} owned games updated. ${data.detailsProcessed} games received rich details this run. ${data.detailsRemaining||0} details remaining.` + (data.dized?.ok ? ' Dized: ' + data.dized.matched + ' matched, ' + data.dized.unmatched + ' without a tutorial.' : ' Dized data unavailable.');
@@ -424,7 +424,9 @@ el.reloadDb.onclick=loadAll;el.syncNow.onclick=()=>el.syncBgg.click();el.syncBgg
   el.syncSummary.classList.remove('hidden');
   await loadAll();
  }catch(error){
-  status(el.syncStatus,`BGG sync failed: ${error.message||error}`,'error');lastSyncResult=`BGG sync failed: ${error.message||error}`;renderSyncStatus();
+  /* v10.17: long syncs can finish server-side while the phone fails to read the response. Reload and report from fresh data instead of claiming failure. */
+  await loadAll();
+  status(el.syncStatus,'Sync response was not received, but the sync may have completed on the server — data reloaded. Check the Weight tab count; tap Sync Now again to continue backfilling.','ok');lastSyncResult='Sync response not received; data reloaded from server.';renderSyncStatus();
  }finally{el.syncBgg.disabled=false}
 };
 el.testBggArt.onclick=testBggArtwork;
