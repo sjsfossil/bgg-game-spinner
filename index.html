@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.20</title>
+<title>The Howling Meeple Companion v10.21</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -32,6 +32,26 @@ input,select,textarea{width:100%;background:#0d1728;color:var(--text);border:1px
 .score{font-size:2.4rem;font-weight:900;color:#c4b5fd} .reason{padding:7px 0;border-bottom:1px solid var(--line)} .expansions-note{margin:12px 0 0} .shelf-badge{display:inline-block;margin:10px 0 0;padding:8px 14px;border-radius:999px;background:var(--amber);color:#111827;font-weight:900;font-size:1.05rem} .teach-section{margin-top:14px} .teach-section h3{margin:0 0 8px} .teach-buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.log-quick{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.winner-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}.winner-picker input{grid-column:1/-1}.winner-chip.selected{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}[data-preset].selected{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;font-weight:800}.log-it{width:100%;margin-top:12px} .teach-buttons .button{min-height:58px;display:flex;align-items:center;justify-content:center} .positive{color:#86efac} .negative{color:#fca5a5}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9999} .piece{position:absolute;top:-30px;width:10px;height:18px;border-radius:2px;animation:fall 2s linear forwards} @keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(760deg);opacity:.1}}
 @media(max-width:720px){.grid2,.grid3,.grid4{grid-template-columns:1fr} .detail-grid{grid-template-columns:1fr 1fr} button,.button,label.file-label{width:100%}}
+.challenge-item{padding:14px 0;border-bottom:1px solid var(--line)}.challenge-item:last-child{border-bottom:0}
+.challenge-progress{height:12px;background:#0d1728;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0 6px}
+.challenge-progress i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899);border-radius:999px}
+.alpha-grid{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;margin-top:10px}
+.alpha-cell{text-align:center;padding:6px 0;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-weight:800;font-size:.8rem;background:#0d1728}
+.alpha-cell.done{background:#14532d;color:#dcfce7;border-color:#166534}
+.challenge-rows{margin-top:10px;display:grid;gap:6px}
+.challenge-row{display:grid;grid-template-columns:minmax(120px,1.4fr) 1fr 52px;gap:10px;align-items:center;font-size:.9rem}
+.challenge-row.opponent-row{grid-template-columns:120px 1fr}
+.challenge-bar{height:9px;background:#0d1728;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.challenge-bar i{display:block;height:100%;background:#38bdf8}
+.small-btn{padding:5px 10px;font-size:.78rem}
+.challenge-form{display:grid;grid-template-columns:2fr 1fr 110px;gap:10px;margin-top:14px}
+.challenge-form .wide{grid-column:1/-1}
+.h2h-card{background:#0d1728;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0}
+.player-table-wrap{overflow-x:auto;margin-top:12px}
+.player-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.player-table th,.player-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.player-table th:first-child,.player-table td:first-child{text-align:left}
+@media(max-width:720px){.alpha-grid{grid-template-columns:repeat(7,1fr)}.challenge-form{grid-template-columns:1fr}.challenge-row{grid-template-columns:minmax(100px,1.2fr) 1fr 46px}}
 </style>
 <style>
 body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 100%)}
@@ -273,6 +293,25 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 
 <section id="tab-plays" class="tab-panel hidden">
 <div class="card"><h2>Year Stats Card</h2><p class="muted small">A shareable portrait card from your logged plays. Player and location stats only appear when they were recorded.</p><div class="year-card-controls"><select id="yearCardYear" aria-label="Year for stats card"></select><button id="yearCardShare" class="primary">Share card</button><button id="yearCardDownload">Download PNG</button></div><canvas id="yearCardCanvas" class="year-card-preview" width="1080" height="1350" aria-label="Year stats card preview"></canvas><div id="yearCardSummary" class="small muted" style="margin-top:12px;text-align:center"></div><div id="yearCardStatus" class="status"></div></div>
+<div class="card"><h2>Challenges</h2><p class="muted small">Progress counts every logged play in the window — BGG-synced and manual alike.</p><div id="challengesList" class="muted">Loading challenges…</div>
+<div class="challenge-form">
+<label class="field"><span>New challenge name</span><input id="challengeName" placeholder="e.g. 2027 Alphabet"></label>
+<label class="field"><span>Type</span><select id="challengeType">
+<option value="alphabet">Alphabet (A–Z)</option>
+<option value="new_to_me">New-to-me games</option>
+<option value="nxn">N×N (e.g. 10×10)</option>
+<option value="replay_stale">Replay stale games</option>
+<option value="total_plays">Total plays goal</option>
+</select></label>
+<label class="field"><span>Target / N</span><input id="challengeTarget" type="number" min="1" placeholder="50"></label>
+<label class="field"><span>Starts</span><input id="challengeStart" type="date"></label>
+<label class="field"><span>Ends</span><input id="challengeEnd" type="date"></label>
+<label class="field"><span>Stale: not played since before</span><input id="challengeBeforeYear" type="number" placeholder="2025"></label>
+<label class="field wide"><span>N×N game list (optional, one per line — blank = auto-pick top games)</span><textarea id="challengeGames" rows="3" placeholder="Leave blank to auto-pick"></textarea></label>
+</div>
+<div class="row" style="margin-top:12px"><button id="createChallenge" class="primary">Create challenge</button></div>
+<div id="challengeStatus" class="status"></div></div>
+<div class="card"><h2>Player Stats</h2><div id="playerStats" class="muted">Loading player stats…</div></div>
 <div class="card"><h2>Plays</h2>
 <div class="grid4 plays-stats"><div class="stat"><strong id="playsTotalPlays">—</strong><span>Total plays</span></div><div class="stat"><strong id="playsDistinctGames">—</strong><span>Distinct games</span></div><div class="stat"><strong id="playsThisYear">—</strong><span>Plays this year</span></div><div class="stat"><strong id="playsDistinctPlayers">—</strong><span>Distinct players</span></div></div>
 <div class="plays-filters"><input id="playsSearch" placeholder="Search by game or player"><select id="playsYear"><option value="">All years</option></select></div>
@@ -306,7 +345,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <script>
 const SUPABASE_URL="https://yivnzvgexutjacljqijr.supabase.co",SUPABASE_KEY="sb_publishable_lzEc-Mqaomi1jDtaFLst7Q_PcLvywrt";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
-const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('password'),signIn:$('signIn'),signOut:$('signOut'),authStatus:$('authStatus'),forgotPassword:$('forgotPassword'),resetCard:$('resetCard'),newPassword:$('newPassword'),savePassword:$('savePassword'),resetStatus:$('resetStatus'),accountEmail:$('accountEmail'),mode:$('mode'),scope:$('scope'),players:$('players'),time:$('time'),dizedOnly:$('dizedOnly'), ownedCount:$('ownedCount'),eligibleCount:$('eligibleCount'),unplayedCount:$('unplayedCount'),healthScoreMini:$('healthScoreMini'),wheel:$('wheel'),spin:$('spin'),result:$('result'),art:$('art'),gameName:$('gameName'),gameSubtitle:$('gameSubtitle'),gamePlayers:$('gamePlayers'),gameTime:$('gameTime'),gameWeight:$('gameWeight'),gameRating:$('gameRating'),gamePlayCount:$('gamePlayCount'),matchExplanation:$('matchExplanation'),learningBadges:$('learningBadges'), howlScore:$('howlScore'),scoreReasons:$('scoreReasons'), gameComments:$('gameComments'),bggLink:$('bggLink'),dizedLink:$('dizedLink'),rulebookLink:$('rulebookLink'),shelfBadge:$('shelfBadge'),youtubeLink:$('youtubeLink'),addQueue:$('addQueue'),play:$('play'),pass:$('pass'),passSnooze:$('passSnooze'),spinAgain:$('spinAgain'),chosenPanel:$('chosenPanel'),chosenTitle:$('chosenTitle'),completedPlayers:$('completedPlayers'),completedDuration:$('completedDuration'),completedDate:$('completedDate'),completedRating:$('completedRating'),completedNotes:$('completedNotes'),logCompletedPlay:$('logCompletedPlay'),cancelChosen:$('cancelChosen'),winnerOther:$('winnerOther'),logItBtn:$('logItBtn'),playStatus:$('playStatus'),queueList:$('queueList'),clearQueue:$('clearQueue'),playNextQueue:$('playNextQueue'),collectionSearch:$('collectionSearch'),collectionList:$('collectionList'),weightBands:$('weightBands'),weightSearch:$('weightSearch'),weightList:$('weightList'),healthScore:$('healthScore'),playedPct:$('playedPct'),recentPlays:$('recentPlays'), healthFill:$('healthFill'),healthWarnings:$('healthWarnings'),healthChallenge:$('healthChallenge'),statsDetail:$('statsDetail'),playHistory:$('playHistory'),passHistory:$('passHistory'),bggUsername:$('bggUsername'),syncBgg:$('syncBgg'),csv:$('csv'),reloadDb:$('reloadDb'),syncStatus:$('syncStatus'),syncSummary:$('syncSummary'),syncTotal:$('syncTotal'),syncNew:$('syncNew'),syncArt:$('syncArt'),syncRemaining:$('syncRemaining'),syncNow:$('syncNow'),lastSyncAt:$('lastSyncAt'),syncOwnedCount:$('syncOwnedCount'),syncBaseCount:$('syncBaseCount'),lastSyncResult:$('lastSyncResult'),staleSyncWarning:$('staleSyncWarning'),metadataBlock:$('metadataBlock'),expansionsNote:$('expansionsNote'),metadataTags:$('metadataTags'),gameDescription:$('gameDescription'), developerTools:$('developerTools'),testBggArt:$('testBggArt'),refreshSelectedArt:$('refreshSelectedArt'),testCollectionSync:$('testCollectionSync'),clearAppCache:$('clearAppCache'),devOutput:$('devOutput'),sidePlayers:$('sidePlayers'),sideTime:$('sideTime'), sideDized:$('sideDized'),sideOwned:$('sideOwned'),sideEligible:$('sideEligible'),playsSearch:$('playsSearch'),playsYear:$('playsYear'),playsList:$('playsList'),playsTotalPlays:$('playsTotalPlays'),playsDistinctGames:$('playsDistinctGames'),playsThisYear:$('playsThisYear'),playsDistinctPlayers:$('playsDistinctPlayers'),syncPlays:$('syncPlays'),playsSyncStatus:$('playsSyncStatus'),playsSyncHint:$('playsSyncHint'),gamePlayHistory:$('gamePlayHistory'),yearCardYear:$('yearCardYear'),yearCardCanvas:$('yearCardCanvas'),yearCardShare:$('yearCardShare'),yearCardDownload:$('yearCardDownload'),yearCardSummary:$('yearCardSummary'),yearCardStatus:$('yearCardStatus'),confetti:$('confetti')};
+const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('password'),signIn:$('signIn'),signOut:$('signOut'),authStatus:$('authStatus'),forgotPassword:$('forgotPassword'),resetCard:$('resetCard'),newPassword:$('newPassword'),savePassword:$('savePassword'),resetStatus:$('resetStatus'),accountEmail:$('accountEmail'),mode:$('mode'),scope:$('scope'),players:$('players'),time:$('time'),dizedOnly:$('dizedOnly'), ownedCount:$('ownedCount'),eligibleCount:$('eligibleCount'),unplayedCount:$('unplayedCount'),healthScoreMini:$('healthScoreMini'),wheel:$('wheel'),spin:$('spin'),result:$('result'),art:$('art'),gameName:$('gameName'),gameSubtitle:$('gameSubtitle'),gamePlayers:$('gamePlayers'),gameTime:$('gameTime'),gameWeight:$('gameWeight'),gameRating:$('gameRating'),gamePlayCount:$('gamePlayCount'),matchExplanation:$('matchExplanation'),learningBadges:$('learningBadges'), howlScore:$('howlScore'),scoreReasons:$('scoreReasons'), gameComments:$('gameComments'),bggLink:$('bggLink'),dizedLink:$('dizedLink'),rulebookLink:$('rulebookLink'),shelfBadge:$('shelfBadge'),youtubeLink:$('youtubeLink'),addQueue:$('addQueue'),play:$('play'),pass:$('pass'),passSnooze:$('passSnooze'),spinAgain:$('spinAgain'),chosenPanel:$('chosenPanel'),chosenTitle:$('chosenTitle'),completedPlayers:$('completedPlayers'),completedDuration:$('completedDuration'),completedDate:$('completedDate'),completedRating:$('completedRating'),completedNotes:$('completedNotes'),logCompletedPlay:$('logCompletedPlay'),cancelChosen:$('cancelChosen'),winnerOther:$('winnerOther'),logItBtn:$('logItBtn'),playStatus:$('playStatus'),queueList:$('queueList'),clearQueue:$('clearQueue'),playNextQueue:$('playNextQueue'),collectionSearch:$('collectionSearch'),collectionList:$('collectionList'),weightBands:$('weightBands'),weightSearch:$('weightSearch'),weightList:$('weightList'),healthScore:$('healthScore'),playedPct:$('playedPct'),recentPlays:$('recentPlays'), healthFill:$('healthFill'),healthWarnings:$('healthWarnings'),healthChallenge:$('healthChallenge'),statsDetail:$('statsDetail'),playHistory:$('playHistory'),passHistory:$('passHistory'),bggUsername:$('bggUsername'),syncBgg:$('syncBgg'),csv:$('csv'),reloadDb:$('reloadDb'),syncStatus:$('syncStatus'),syncSummary:$('syncSummary'),syncTotal:$('syncTotal'),syncNew:$('syncNew'),syncArt:$('syncArt'),syncRemaining:$('syncRemaining'),syncNow:$('syncNow'),lastSyncAt:$('lastSyncAt'),syncOwnedCount:$('syncOwnedCount'),syncBaseCount:$('syncBaseCount'),lastSyncResult:$('lastSyncResult'),staleSyncWarning:$('staleSyncWarning'),metadataBlock:$('metadataBlock'),expansionsNote:$('expansionsNote'),metadataTags:$('metadataTags'),gameDescription:$('gameDescription'), developerTools:$('developerTools'),testBggArt:$('testBggArt'),refreshSelectedArt:$('refreshSelectedArt'),testCollectionSync:$('testCollectionSync'),clearAppCache:$('clearAppCache'),devOutput:$('devOutput'),sidePlayers:$('sidePlayers'),sideTime:$('sideTime'), sideDized:$('sideDized'),sideOwned:$('sideOwned'),sideEligible:$('sideEligible'),playsSearch:$('playsSearch'),playsYear:$('playsYear'),playsList:$('playsList'),playsTotalPlays:$('playsTotalPlays'),playsDistinctGames:$('playsDistinctGames'),playsThisYear:$('playsThisYear'),playsDistinctPlayers:$('playsDistinctPlayers'),syncPlays:$('syncPlays'),playsSyncStatus:$('playsSyncStatus'),playsSyncHint:$('playsSyncHint'),gamePlayHistory:$('gamePlayHistory'),yearCardYear:$('yearCardYear'),yearCardCanvas:$('yearCardCanvas'),yearCardShare:$('yearCardShare'),yearCardDownload:$('yearCardDownload'),yearCardSummary:$('yearCardSummary'),yearCardStatus:$('yearCardStatus'),challengesList:$('challengesList'),challengeName:$('challengeName'),challengeType:$('challengeType'),challengeTarget:$('challengeTarget'),challengeStart:$('challengeStart'),challengeEnd:$('challengeEnd'),challengeBeforeYear:$('challengeBeforeYear'),challengeGames:$('challengeGames'),createChallenge:$('createChallenge'),challengeStatus:$('challengeStatus'),playerStats:$('playerStats'),confetti:$('confetti')};
 const ctx=el.wheel.getContext('2d');
 let user=null,householdId=null,games=[],eligible=[],plays=[],participants=[],passes=[],queue=[],current=null,rotation=0,spinning=false,snapshots=[];
 
@@ -318,7 +357,7 @@ async function enterApp(u){user=u;const{data:m,error}=await sb.from('household_m
 async function fetchAllGames(){const all=[];let from=0;const page=1000;for(;;){const {data,error}=await sb.from('games').select('*').eq('household_id',householdId).order('name').range(from,from+page-1);if(error)return{data:all,error};all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
 async function fetchAllPlays(){const all=[];let from=0;const page=1000;for(;;){const {data,error}=await sb.from('game_plays').select('*').eq('household_id',householdId).order('played_at',{ascending:false}).order('id',{ascending:false}).range(from,from+page-1);if(error)return{data:all,error};all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
 async function fetchAllParticipants(){const all=[];let from=0;const page=1000;let scoped=true;for(;;){let q=sb.from('game_play_participants').select('*');if(scoped)q=q.eq('household_id',householdId);const {data,error}=await q.order('id').range(from,from+page-1);if(error){if(scoped&&from===0){scoped=false;continue}return{data:[],error:null}}all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
-async function loadAll(){status(el.syncStatus,'Loading household data…');const [g,p,d,q,s,pt]=await Promise.all([fetchAllGames(),fetchAllPlays(),sb.from('game_decisions').select('*').eq('household_id',householdId).order('created_at',{ascending:false}),sb.from('game_night_queue').select('*').eq('household_id',householdId).order('position'),sb.from('household_settings').select('*').eq('household_id',householdId).maybeSingle(),fetchAllParticipants()]);const failed=[g,p,d,q,s].find(result=>result.error);if(failed)return status(el.syncStatus,`Could not load household data: ${failed.error.message}`,'error');games=g.data||[];  plays=p.data||[];participants=pt.data||[];passes=(d.data||[]).filter(x=>x.decision==='pass');queue=q.data||[];if(s.data){el.mode.value=s.data.selection_mode||'recommended';el.scope.value=s.data.game_scope||'unplayed';el.players.value=s.data.player_count||'';el.time.value=s.data.available_minutes||'';el.dizedOnly.checked=Boolean(s.data.dized_only);el.bggUsername.value=s.data.bgg_username||'TheHowlingMeeple'}highlightGameNightPreset();status(el.syncStatus,`Loaded ${games.length} games.`,'ok');try{const sn=await sb.from('collection_snapshots').select('*').eq('household_id',householdId).order('recorded_at');if(!sn.error)snapshots=sn.data||[];}catch(e){};renderAll()}
+async function loadAll(){status(el.syncStatus,'Loading household data…');const [g,p,d,q,s,pt,ch]=await Promise.all([fetchAllGames(),fetchAllPlays(),sb.from('game_decisions').select('*').eq('household_id',householdId).order('created_at',{ascending:false}),sb.from('game_night_queue').select('*').eq('household_id',householdId).order('position'),sb.from('household_settings').select('*').eq('household_id',householdId).maybeSingle(),fetchAllParticipants(),fetchChallenges()]);const failed=[g,p,d,q,s].find(result=>result.error);if(failed)return status(el.syncStatus,`Could not load household data: ${failed.error.message}`,'error');games=g.data||[];  plays=p.data||[];participants=pt.data||[];passes=(d.data||[]).filter(x=>x.decision==='pass');queue=q.data||[];if(s.data){el.mode.value=s.data.selection_mode||'recommended';el.scope.value=s.data.game_scope||'unplayed';el.players.value=s.data.player_count||'';el.time.value=s.data.available_minutes||'';el.dizedOnly.checked=Boolean(s.data.dized_only);el.bggUsername.value=s.data.bgg_username||'TheHowlingMeeple'}highlightGameNightPreset();status(el.syncStatus,`Loaded ${games.length} games.`,'ok');try{const sn=await sb.from('collection_snapshots').select('*').eq('household_id',householdId).order('recorded_at');if(!sn.error)snapshots=sn.data||[];}catch(e){};renderAll()}
 function renderAll(){applyFilters();renderQueue();renderCollection();renderWeight();renderHealth();renderBurndown();renderHistory();renderPlays();renderSyncStatus()}function renderBurndown(){const c=$('burndownCard');if(!c)return;const o=games.filter(g=>g.owned),p=o.filter(g=>Number(g.num_plays)>0),u=o.length-p.length,pc=o.length?Math.round(100*p.length/o.length):0;const m={};plays.forEach(x=>{const k=(x.played_at||'').slice(0,7);if(k)m[k]=(m[k]||0)+1});const mx=Math.max(1,...snapshots.map(s=>s.unplayed_count));c.innerHTML='<h2>Burn-down</h2><div class="grid4"><div class="stat"><strong>'+o.length+'</strong><span>Owned</span></div><div class="stat"><strong>'+p.length+'</strong><span>Played</span></div><div class="stat"><strong>'+u+'</strong><span>Unplayed</span></div><div class="stat"><strong>'+pc+'%</strong><span>Played</span></div></div><p class="muted small" style="margin-top:10px">App plays logged: '+plays.length+(Object.keys(m).length?' ('+Object.entries(m).map(e=>e[0]+': '+e[1]).join(', ')+')':'')+'</p><p class="muted small">The trend starts with the first snapshot. BGG overwrites play counts on each sync, so there is no earlier history.</p>'+(snapshots.length?'<div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px">'+snapshots.map(s=>'<div title="'+s.recorded_at.slice(0,10)+': '+s.unplayed_count+' unplayed" style="flex:1;background:var(--accent);height:'+Math.max(4,Math.round(100*s.unplayed_count/mx))+'%"></div>').join('')+'</div><div class="small muted" style="margin-top:8px">'+snapshots.map(s=>s.recorded_at.slice(0,10)+' - '+s.owned_count+' owned, '+s.played_count+' played, '+s.unplayed_count+' unplayed').join('<br>')+'</div>':'<p class="muted small">No snapshots yet - the first one is recorded on the next sync.</p>');}
 
  
@@ -400,7 +439,7 @@ function participantLine(p,parts){if(parts&&parts.length){const winners=new Set(
 function playMeta(p){const duration=p.duration_minutes??p.length??p.duration;return [p.location?`📍 ${esc(decodeEntities(p.location))}`:'',duration?`${esc(duration)} min`:'',p.player_count?`${esc(p.player_count)} players`:'',p.rating?'★'.repeat(Math.min(5,Math.max(0,Number(p.rating)||0))):''].filter(Boolean).join(' • ')}
 function playComments(p){const seen=new Set();return [p.comments,p.notes].map(x=>String(x||'').trim()).filter(x=>x&&!seen.has(x)&&seen.add(x)).map(x=>`<div class="small muted" style="margin-top:4px">${esc(decodeEntities(x)).replace(/\n/g,'<br>')}</div>`).join('')}
 function renderPlaysSyncHint(){if(!el.syncPlays)return;const hasBgg=plays.some(p=>p.source==='bgg');el.syncPlays.textContent=hasBgg?'Sync plays from BGG':'Import all plays from BGG';if(el.playsSyncHint)el.playsSyncHint.textContent=hasBgg?'Pulls in new BGG plays since the last sync.':'No BGG plays imported yet — the first sync backfills your full BGG play history.'}
-function renderPlays(){renderPlaysSyncHint();renderYearCard();if(!el.playsList)return;const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g])),byPlay=participantsByPlay();const sorted=[...plays].sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));const thisYear=String(new Date().getFullYear());el.playsTotalPlays.textContent=sorted.reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctGames.textContent=new Set(sorted.map(p=>p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).toLowerCase())).size;el.playsThisYear.textContent=sorted.filter(p=>playYear(p)===thisYear).reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctPlayers.textContent=new Set((participants||[]).map(x=>String(x.player_name||x.bgg_username||'').trim().toLowerCase()).filter(Boolean)).size;const years=[...new Set(sorted.map(playYear).filter(Boolean))].sort().reverse();const selectedYear=el.playsYear.value;el.playsYear.innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');el.playsYear.value=years.includes(selectedYear)?selectedYear:'';if(!sorted.length){el.playsList.innerHTML='<div class="notice">No plays yet. Sync your BGG plays in <strong>Settings</strong> with “Sync plays from BGG”, or log a completed play from the Tonight tab.</div>';return}const q=(el.playsSearch.value||'').trim().toLowerCase(),year=el.playsYear.value;const filtered=sorted.filter(p=>(!year||playYear(p)===year)&&(!q||playGameName(p,byId,byBgg).toLowerCase().includes(q)||String(p.winner_name||'').toLowerCase().includes(q)||(byPlay.get(String(p.id))||[]).some(x=>String(x.player_name||'').toLowerCase().includes(q)||String(x.bgg_username||'').toLowerCase().includes(q))));if(!filtered.length){el.playsList.innerHTML='<div class="muted">No plays match your search or year filter.</div>';return}el.playsList.innerHTML=`<div class="small muted">${filtered.length} play${filtered.length===1?'':'s'}${filtered.length>200?' — showing the most recent 200':''}</div>`+filtered.slice(0,200).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(playGameName(p,byId,byBgg))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span><span class="small muted">${esc(formatPlayDate(p))}</span></div>${meta?`<div class="small muted" style="margin-top:4px">${meta}</div>`:''}${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('')}
+function renderPlays(){renderPlaysSyncHint();renderYearCard();renderChallenges();renderPlayerStats();if(!el.playsList)return;const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g])),byPlay=participantsByPlay();const sorted=[...plays].sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));const thisYear=String(new Date().getFullYear());el.playsTotalPlays.textContent=sorted.reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctGames.textContent=new Set(sorted.map(p=>p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).toLowerCase())).size;el.playsThisYear.textContent=sorted.filter(p=>playYear(p)===thisYear).reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctPlayers.textContent=new Set((participants||[]).map(x=>String(x.player_name||x.bgg_username||'').trim().toLowerCase()).filter(Boolean)).size;const years=[...new Set(sorted.map(playYear).filter(Boolean))].sort().reverse();const selectedYear=el.playsYear.value;el.playsYear.innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');el.playsYear.value=years.includes(selectedYear)?selectedYear:'';if(!sorted.length){el.playsList.innerHTML='<div class="notice">No plays yet. Sync your BGG plays in <strong>Settings</strong> with “Sync plays from BGG”, or log a completed play from the Tonight tab.</div>';return}const q=(el.playsSearch.value||'').trim().toLowerCase(),year=el.playsYear.value;const filtered=sorted.filter(p=>(!year||playYear(p)===year)&&(!q||playGameName(p,byId,byBgg).toLowerCase().includes(q)||String(p.winner_name||'').toLowerCase().includes(q)||(byPlay.get(String(p.id))||[]).some(x=>String(x.player_name||'').toLowerCase().includes(q)||String(x.bgg_username||'').toLowerCase().includes(q))));if(!filtered.length){el.playsList.innerHTML='<div class="muted">No plays match your search or year filter.</div>';return}el.playsList.innerHTML=`<div class="small muted">${filtered.length} play${filtered.length===1?'':'s'}${filtered.length>200?' — showing the most recent 200':''}</div>`+filtered.slice(0,200).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(playGameName(p,byId,byBgg))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span><span class="small muted">${esc(formatPlayDate(p))}</span></div>${meta?`<div class="small muted" style="margin-top:4px">${meta}</div>`:''}${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('')}
 function renderGamePlayHistory(g){if(!el.gamePlayHistory)return;const mine=plays.filter(p=>(p.game_id!=null&&String(p.game_id)===String(g.id))||(p.bgg_object_id!=null&&g.bgg_id!=null&&String(p.bgg_object_id)===String(g.bgg_id))).sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));if(!mine.length){el.gamePlayHistory.classList.add('hidden');el.gamePlayHistory.innerHTML='';return}const byPlay=participantsByPlay(),total=mine.reduce((n,p)=>n+playQuantity(p),0);el.gamePlayHistory.innerHTML=`<h3>Play history</h3><div class="small muted">${total} play${total===1?'':'s'} · Last played ${esc(formatPlayDate(mine[0]))}</div>`+mine.slice(0,5).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(formatPlayDate(p))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span>${meta?`<span class="small muted">${meta}</span>`:''}</div>${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('');el.gamePlayHistory.classList.remove('hidden')}
 /* v10.19 Year Stats Card: derived entirely from logged plays. Sparse
    player/location data is shown only when present; duration is not
@@ -624,6 +663,288 @@ async function shareYearCard(){
   }
 }
 /* end v10.20 Year Stats Card */
+/* v10.21 Challenges + Player stats. Definitions persist in the
+   challenges table; all progress is computed client-side from loaded
+   plays/participants, so manual + BGG plays count the same. */
+function normalizePlayerName(raw){
+  const clean=decodeEntities(String(raw||'')).trim().replace(/\s+/g,' ');
+  if(!clean)return '';
+  const first=clean.split(' ')[0].replace(/[^A-Za-zÀ-ÖØ-öø-ÿ'-]/g,'');
+  if(!first)return '';
+  return first.charAt(0).toUpperCase()+first.slice(1).toLowerCase();
+}
+function participantName(x){return normalizePlayerName(x.player_name||x.bgg_username||'')}
+function participantWon(x){return isTruthyFlag(x.is_winner)||isTruthyFlag(x.win)||isTruthyFlag(x.is_win)||isTruthyFlag(x.winner)}
+function participantScore(x){const v=x.score??x.score_text;if(v==null||String(v).trim()==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null}
+function challengeDateKey(v){const m=String(v||'').match(/^(\d{4}-\d{2}-\d{2})/);return m?m[1]:''}
+function playsInChallenge(c){
+  const start=challengeDateKey(c.starts_on),end=challengeDateKey(c.ends_on);
+  return plays.filter(p=>{const d=playDateKey(p);return d&&(!start||d>=start)&&(!end||d<=end)});
+}
+function challengeGameCounts(list){
+  const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g]));
+  const map=new Map();
+  list.forEach(p=>{
+    const k=playGameKey(p,byId,byBgg);
+    if(!map.has(k))map.set(k,{key:k,name:playGameName(p,byId,byBgg),count:0,first:playDateKey(p),last:playDateKey(p)});
+    const g=map.get(k);g.count+=playQuantity(p);
+    const d=playDateKey(p);if(d&&d<g.first)g.first=d;if(d&&d>g.last)g.last=d;
+  });
+  return map;
+}
+function challengeLetter(name){
+  const clean=decodeEntities(String(name||'')).trim().replace(/^(the|a|an)\s+/i,'');
+  const m=clean.match(/[A-Za-z]/);
+  return m?m[0].toUpperCase():'';
+}
+function computeChallenge(c){
+  const params=(c&&c.params&&typeof c.params==='object')?c.params:{};
+  const inRange=playsInChallenge(c);
+  const counts=challengeGameCounts(inRange);
+  const sortedGames=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+  let current=0,target=1,detail='',extra='';
+  if(c.type==='alphabet'){
+    const byLetter=new Map();
+    sortedGames.forEach(g=>{const l=challengeLetter(g.name);if(l&&!byLetter.has(l))byLetter.set(l,g.name)});
+    current=byLetter.size;target=26;
+    const missing='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(l=>!byLetter.has(l));
+    detail=missing.length?`Missing: ${missing.join(' ')}`:'Every letter covered 🎉';
+    extra='<div class="alpha-grid">'+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<span class="alpha-cell${byLetter.has(l)?' done':''}" title="${esc(byLetter.get(l)||'Not played yet')}">${l}</span>`).join('')+'</div>';
+  }else if(c.type==='new_to_me'){
+    target=Math.max(1,Number(params.target)||50);
+    const allCounts=challengeGameCounts(plays);
+    const firstByKey=new Map([...allCounts.values()].map(g=>[g.key,g.first]));
+    const start=challengeDateKey(c.starts_on),end=challengeDateKey(c.ends_on);
+    const fresh=sortedGames.filter(g=>{const f=firstByKey.get(g.key);return f&&(!start||f>=start)&&(!end||f<=end)})
+      .sort((a,b)=>String(firstByKey.get(b.key)).localeCompare(String(firstByKey.get(a.key))));
+    current=fresh.length;
+    detail=fresh.length?`Most recent new: ${fresh.slice(0,5).map(g=>esc(g.name)).join(', ')}`:'No first-time games logged in this window yet.';
+  }else if(c.type==='nxn'){
+    const n=Math.max(2,Math.min(20,Number(params.n)||10));
+    target=n*n;
+    const manual=Array.isArray(params.games)?params.games.map(x=>String(x).trim()).filter(Boolean):[];
+    let rows;
+    if(manual.length){
+      const byName=new Map(sortedGames.map(g=>[g.name.trim().toLowerCase(),g]));
+      rows=manual.slice(0,n).map(name=>byName.get(name.toLowerCase())||{name,count:0});
+      while(rows.length<n)rows.push({name:'(pick a game)',count:0});
+    }else{
+      rows=sortedGames.slice(0,n);
+      while(rows.length<n)rows.push({name:'(slot open)',count:0});
+    }
+    current=rows.reduce((sum,g)=>sum+Math.min(n,g.count),0);
+    const done=rows.filter(g=>g.count>=n).length;
+    detail=`${done} of ${n} games finished · ${current} of ${target} plays banked`;
+    extra='<div class="challenge-rows">'+rows.map(g=>`<div class="challenge-row"><span>${esc(g.name)}</span><span class="challenge-bar"><i style="width:${Math.min(100,Math.round(g.count/n*100))}%"></i></span><strong>${Math.min(g.count,n)}/${n}</strong></div>`).join('')+'</div>';
+  }else if(c.type==='replay_stale'){
+    target=Math.max(1,Number(params.target)||15);
+    const beforeYear=String(params.beforeYear||params.sinceYear||'2025');
+    const start=challengeDateKey(c.starts_on);
+    const before=plays.filter(p=>{const d=playDateKey(p);return d&&(!start||d<start)});
+    const lastBefore=new Map();
+    challengeGameCounts(before).forEach(g=>lastBefore.set(g.key,g));
+    const replayed=sortedGames.filter(g=>{const prev=lastBefore.get(g.key);return prev&&prev.last.slice(0,4)<beforeYear});
+    current=replayed.length;
+    const candidates=[...lastBefore.values()]
+      .filter(g=>g.last.slice(0,4)<beforeYear&&!counts.has(g.key))
+      .sort((a,b)=>a.last.localeCompare(b.last)).slice(0,5);
+    detail=(replayed.length?`Replayed: ${replayed.slice(0,5).map(g=>esc(g.name)).join(', ')}. `:'')+
+      (candidates.length?`Oldest waiting: ${candidates.map(g=>`${esc(g.name)} (${g.last.slice(0,4)})`).join(', ')}`:'No stale candidates left in logged history.');
+  }else{ /* total_plays + unknown types fall back to a plays goal */
+    target=Math.max(1,Number(params.target)||100);
+    current=inRange.reduce((sum,p)=>sum+playQuantity(p),0);
+    detail=`${sortedGames.length} distinct games in this window.`;
+  }
+  const pct=target?Math.min(100,Math.round(current/target*100)):0;
+  const end=challengeDateKey(c.ends_on);
+  let daysLeft=null;
+  if(end){const today=new Date();today.setHours(0,0,0,0);const endDate=new Date(end+'T12:00:00');daysLeft=Math.round((endDate-today)/86400000)}
+  return {current,target,pct,remaining:Math.max(0,target-current),complete:current>=target,detail,extra,daysLeft};
+}
+function defaultChallenges(){
+  const year=new Date().getFullYear();
+  return [
+    {name:`${year} Alphabet Challenge`,type:'alphabet',params:{seed:true},starts_on:`${year}-01-01`,ends_on:`${year}-12-31`},
+    {name:`Play 50 new-to-me games in ${year}`,type:'new_to_me',params:{seed:true,target:50},starts_on:`${year}-01-01`,ends_on:`${year}-12-31`},
+    {name:`${year+1} 10×10 Challenge`,type:'nxn',params:{seed:true,n:10},starts_on:`${year+1}-01-01`,ends_on:`${year+1}-12-31`},
+    {name:`Play 50 new-to-me games in ${year+1}`,type:'new_to_me',params:{seed:true,target:50},starts_on:`${year+1}-01-01`,ends_on:`${year+1}-12-31`}
+  ];
+}
+let challenges=[],challengesError='',challengesSeedAttempted=false;
+async function fetchChallenges(){
+  try{
+    const {data,error}=await sb.from('challenges').select('*').eq('household_id',householdId).order('starts_on',{ascending:true}).order('created_at',{ascending:true});
+    if(error){challenges=[];challengesError=error.message;return}
+    challenges=data||[];challengesError='';
+    if(!challenges.length&&!challengesSeedAttempted){
+      challengesSeedAttempted=true;
+      let seeded=false;
+      try{seeded=localStorage.getItem('hm-challenges-seeded-'+householdId)==='1'}catch(e){}
+      if(!seeded){
+        const rows=defaultChallenges().map(c=>({...c,household_id:householdId}));
+        const ins=await sb.from('challenges').insert(rows).select('*');
+        if(!ins.error&&ins.data){challenges=ins.data;try{localStorage.setItem('hm-challenges-seeded-'+householdId,'1')}catch(e){}}
+        else if(ins.error)challengesError=ins.error.message;
+      }
+    }
+  }catch(e){challenges=[];challengesError=e.message||String(e)}
+}
+function challengeTypeLabel(type){
+  return {alphabet:'Alphabet',new_to_me:'New-to-me',nxn:'N×N',replay_stale:'Replay stale games',total_plays:'Total plays'}[type]||type;
+}
+function renderChallenges(){
+  if(!el.challengesList)return;
+  if(challengesError&&!challenges.length){
+    el.challengesList.innerHTML=`<div class="notice">Challenges could not load (${esc(challengesError)}). They need the Phase 1 migration's challenges table.</div>`;
+    return;
+  }
+  if(!challenges.length){
+    el.challengesList.innerHTML='<div class="muted">No challenges yet — create your first one below.</div>';
+    return;
+  }
+  el.challengesList.innerHTML=challenges.map(c=>{
+    const r=computeChallenge(c);
+    const window=[c.starts_on,c.ends_on].filter(Boolean).map(d=>challengeDateKey(d)).join(' → ');
+    const days=r.complete?'Complete 🎉':(r.daysLeft==null?'':r.daysLeft<0?`Ended ${Math.abs(r.daysLeft)}d ago`:r.daysLeft===0?'Last day!':`${r.daysLeft} days left`);
+    return `<div class="challenge-item">
+      <div class="row between"><span><strong>${esc(c.name)}</strong> <span class="badge">${esc(challengeTypeLabel(c.type))}</span></span>
+      <button class="small-btn" onclick="deleteChallenge('${esc(c.id)}')" aria-label="Delete ${esc(c.name)}">Delete</button></div>
+      <div class="small muted" style="margin-top:4px">${window?esc(window)+' · ':''}${days}</div>
+      <div class="challenge-progress"><i style="width:${r.pct}%"></i></div>
+      <div class="small"><strong>${r.current} / ${r.target}</strong> · ${r.pct}%${r.complete?'':' · '+r.remaining+' to go'}</div>
+      ${r.detail?`<div class="small muted" style="margin-top:4px">${r.detail}</div>`:''}
+      ${r.extra||''}
+    </div>`;
+  }).join('');
+}
+window.deleteChallenge=async id=>{
+  const c=challenges.find(x=>String(x.id)===String(id));
+  if(!c)return;
+  if(!confirm(`Delete challenge "${c.name}"? Play history is not affected.`))return;
+  const {error}=await sb.from('challenges').delete().eq('id',id).eq('household_id',householdId);
+  if(error)return status(el.challengeStatus,`Could not delete: ${error.message}`,'error');
+  challenges=challenges.filter(x=>String(x.id)!==String(id));
+  status(el.challengeStatus,'Challenge deleted.','ok');
+  renderChallenges();
+};
+async function createChallenge(){
+  const name=el.challengeName.value.trim();
+  const type=el.challengeType.value;
+  if(!name)return status(el.challengeStatus,'Give the challenge a name.','error');
+  const target=Number(el.challengeTarget.value)||null;
+  const params={};
+  if(type==='nxn'){
+    params.n=Math.max(2,Math.min(20,target||10));
+    const manual=el.challengeGames.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(manual.length)params.games=manual;
+  }else if(type==='replay_stale'){
+    params.target=target||15;
+    params.beforeYear=el.challengeBeforeYear.value.trim()||'2025';
+  }else if(type!=='alphabet'){
+    params.target=target||(type==='new_to_me'?50:100);
+  }
+  const row={household_id:householdId,name,type,params,
+    starts_on:el.challengeStart.value||null,ends_on:el.challengeEnd.value||null};
+  el.createChallenge.disabled=true;
+  const {data,error}=await sb.from('challenges').insert(row).select('*').single();
+  el.createChallenge.disabled=false;
+  if(error)return status(el.challengeStatus,`Could not create challenge: ${error.message}`,'error');
+  challenges.push(data);
+  el.challengeName.value='';el.challengeGames.value='';
+  status(el.challengeStatus,'Challenge created.','ok');
+  renderChallenges();
+}
+function computePlayerStats(){
+  const byPlay=participantsByPlay();
+  const playById=new Map(plays.map(p=>[String(p.id),p]));
+  const stats=new Map();
+  let playsWithPlayers=0,playsWithScores=0,participantRows=0;
+  const ensure=name=>{
+    if(!stats.has(name))stats.set(name,{name,plays:0,wins:0,scoreSum:0,scoreCount:0,best:null,games:new Set(),shared:new Map()});
+    return stats.get(name);
+  };
+  byPlay.forEach((parts,playId)=>{
+    const play=playById.get(playId);
+    const qty=play?playQuantity(play):1;
+    const named=parts.map(x=>({x,name:participantName(x)})).filter(r=>r.name);
+    if(!named.length)return;
+    playsWithPlayers++;
+    if(named.some(r=>participantScore(r.x)!=null))playsWithScores++;
+    const namesHere=[...new Set(named.map(r=>r.name))];
+    named.forEach(({x,name})=>{
+      participantRows++;
+      const s=ensure(name);
+      s.plays+=qty;
+      if(participantWon(x))s.wins+=qty;
+      const score=participantScore(x);
+      if(score!=null){s.scoreSum+=score;s.scoreCount++;if(s.best==null||score>s.best)s.best=score}
+      if(play)s.games.add(playGameKey(play,new Map(games.map(g=>[String(g.id),g])),new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g]))));
+      namesHere.forEach(other=>{
+        if(other===name)return;
+        if(!s.shared.has(other))s.shared.set(other,{plays:0,wins:0,otherWins:0,bothWon:0,neither:0,scoreDiffSum:0,scorePairs:0});
+      });
+    });
+    namesHere.forEach(a=>{
+      namesHere.forEach(b=>{
+        if(a===b)return;
+        const rec=ensure(a).shared.get(b);
+        const aRows=named.filter(r=>r.name===a),bRows=named.filter(r=>r.name===b);
+        const aWon=aRows.some(r=>participantWon(r.x)),bWon=bRows.some(r=>participantWon(r.x));
+        rec.plays+=qty;
+        if(aWon&&bWon)rec.bothWon+=qty;
+        else if(aWon)rec.wins+=qty;
+        else if(bWon)rec.otherWins+=qty;
+        else rec.neither+=qty;
+        const aScore=aRows.map(r=>participantScore(r.x)).find(v=>v!=null);
+        const bScore=bRows.map(r=>participantScore(r.x)).find(v=>v!=null);
+        if(aScore!=null&&bScore!=null){rec.scoreDiffSum+=(aScore-bScore);rec.scorePairs++}
+      });
+    });
+  });
+  const rows=[...stats.values()].map(s=>({
+    ...s,
+    winPct:s.plays?Math.round(s.wins/s.plays*100):0,
+    avgScore:s.scoreCount?Math.round(s.scoreSum/s.scoreCount*10)/10:null,
+    distinctGames:s.games.size
+  })).sort((a,b)=>b.plays-a.plays||b.wins-a.wins||a.name.localeCompare(b.name));
+  return {rows,stats,playsWithPlayers,playsWithScores,participantRows,totalPlays:plays.length};
+}
+function renderPlayerStats(){
+  if(!el.playerStats)return;
+  const data=computePlayerStats();
+  if(!data.rows.length){
+    el.playerStats.innerHTML='<div class="notice">No player data yet. Log plays with players (or sync BGG plays that have them) and stats will appear here.</div>';
+    return;
+  }
+  const coverage=data.totalPlays?Math.round(data.playsWithPlayers/data.totalPlays*100):0;
+  let html=`<p class="muted small">Based on ${data.playsWithPlayers} of ${data.totalPlays} logged plays that list players (${coverage}%). Older BGG plays rarely recorded players or scores, so early history is undercounted — stats get richer as we log full results.</p>`;
+  const seth=data.stats.get('Seth'),mia=data.stats.get('Mia');
+  if(seth&&mia&&seth.shared.has('Mia')){
+    const h=seth.shared.get('Mia');
+    const avgDiff=h.scorePairs?Math.round(h.scoreDiffSum/h.scorePairs*10)/10:null;
+    html+=`<div class="h2h-card"><h3>🐺 Seth vs Mia</h3>
+      <div class="grid4 plays-stats">
+        <div class="stat"><strong>${h.plays}</strong><span>Shared plays</span></div>
+        <div class="stat"><strong>${h.wins}</strong><span>Seth wins</span></div>
+        <div class="stat"><strong>${h.otherWins}</strong><span>Mia wins</span></div>
+        <div class="stat"><strong>${h.bothWon}</strong><span>Tied / both won</span></div>
+      </div>
+      <div class="small muted" style="margin-top:8px">${h.neither?`Someone else won ${h.neither} of those. `:''}${avgDiff!=null?`When both scores were logged (${h.scorePairs} plays), Seth averages ${avgDiff>0?'+':''}${avgDiff} points vs Mia.`:''}</div>
+    </div>`;
+  }
+  html+='<div class="player-table-wrap"><table class="player-table"><thead><tr><th>Player</th><th>Plays</th><th>Wins</th><th>Win %</th><th>Avg score</th><th>Best</th><th>Games</th></tr></thead><tbody>'+
+    data.rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${r.plays}</td><td>${r.wins}</td><td>${r.winPct}%</td><td>${r.avgScore!=null?r.avgScore+' <span class="muted small">('+r.scoreCount+')</span>':'—'}</td><td>${r.best!=null?r.best:'—'}</td><td>${r.distinctGames}</td></tr>`).join('')+
+    '</tbody></table></div>';
+  if(seth&&seth.shared.size){
+    const opponents=[...seth.shared.entries()].map(([name,rec])=>({name,...rec}))
+      .sort((a,b)=>b.plays-a.plays||a.name.localeCompare(b.name)).slice(0,6);
+    html+='<h3 style="margin-top:16px">Seth\'s most frequent opponents</h3><div class="challenge-rows">'+
+      opponents.map(o=>`<div class="challenge-row opponent-row"><span><strong>${esc(o.name)}</strong></span><span class="small muted">${o.plays} shared · Seth ${o.wins} — ${o.otherWins} ${esc(o.name)}${o.bothWon?' · '+o.bothWon+' tied':''}</span></div>`).join('')+
+      '</div>';
+  }
+  el.playerStats.innerHTML=html;
+}
+/* end v10.21 Challenges + Player stats */
 async function syncPlaysFromBgg(){const username=el.bggUsername.value.trim();if(!username)return status(el.playsSyncStatus,'Enter your BGG username above first.','error');const mode=plays.some(p=>p.source==='bgg')?'incremental':'backfill';el.syncPlays.disabled=true;status(el.playsSyncStatus,mode==='backfill'?'Importing your full BGG play history. BGG may take a short time to prepare it…':'Syncing new plays from BGG…');try{const {data,error}=await sb.functions.invoke('sync-bgg-plays',{body:{username,householdId,mode}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadAll();const counts=data&&typeof data==='object'?[['playsUpserted','plays synced'],['participants','participants'],['skipped','skipped'],['unmatchedGames','unmatched games'],['totalReported','reported by BGG']].filter(([k])=>data[k]!=null).map(([k,label])=>`${data[k]} ${label}`):[];status(el.playsSyncStatus,`Plays sync ${data?.complete===false?'partially complete — more pages remain, tap Sync plays from BGG again to continue':'complete'} (${data?.mode||mode})${counts.length?': '+counts.join(', '):''}. ${plays.length} plays now in the app — see the Plays tab.`,'ok')}catch(error){try{await loadAll()}catch(e){}const message=error?.message||String(error);if(/fetch|network|timeout|timed out|abort|load failed/i.test(message))status(el.playsSyncStatus,'Sync response was not received, but the sync may have completed on the server — data reloaded. Check the Plays tab; tap Sync plays from BGG again if plays are missing.','ok');else status(el.playsSyncStatus,`Plays sync failed: ${message} Data was reloaded — check the Plays tab in case some plays arrived.`,'error')}finally{el.syncPlays.disabled=false;renderPlays()}}
 
 function devPrint(label,payload){
@@ -684,6 +1005,7 @@ el.reloadDb.onclick=loadAll;el.syncNow.onclick=()=>el.syncBgg.click();el.syncBgg
  }finally{el.syncBgg.disabled=false}
 };
 el.syncPlays.onclick=syncPlaysFromBgg;
+if(el.createChallenge)el.createChallenge.onclick=createChallenge;
 el.testBggArt.onclick=testBggArtwork;
 el.refreshSelectedArt.onclick=refreshSelectedArtwork;
 el.testCollectionSync.onclick=testCollectionSync;
