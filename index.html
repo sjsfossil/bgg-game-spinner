@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.18</title>
+<title>The Howling Meeple Companion v10.19</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -98,6 +98,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 .filter-switch{display:flex;align-items:center;gap:10px;background:#0d1728;border:1px solid var(--line);border-radius:13px;padding:11px 12px}
 .filter-switch input{width:auto;transform:scale(1.25)}.mode-note{font-size:.8rem;color:var(--muted);margin-top:7px}
 @media(max-width:760px){.pick-hero{grid-template-columns:1fr}.pick-cover{min-height:320px}.pick-title{font-size:1.9rem}.quick-stats{grid-template-columns:repeat(2,1fr)}.decision-grid,.secondary-actions{grid-template-columns:1fr}}
+.year-card-controls{display:grid;grid-template-columns:180px 1fr 1fr;gap:10px;margin:14px 0}.year-card-preview{display:block;width:min(100%,540px);height:auto;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#08101f;box-shadow:0 18px 44px rgba(0,0,0,.35)}@media(max-width:720px){.year-card-controls{grid-template-columns:1fr}}
 .plays-filters{display:grid;grid-template-columns:1fr 180px;gap:10px;margin:14px 0}.play-item{padding:12px 0;border-bottom:1px solid var(--line)}.play-item:last-child{border-bottom:0}@media(max-width:720px){.plays-filters{grid-template-columns:1fr}.grid4.plays-stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -271,6 +272,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="tab-history" class="tab-panel hidden"><div class="card"><h2>Play History</h2><div id="playHistory">No plays logged.</div></div><div class="card"><h2>Pass History</h2><div id="passHistory">No passes yet.</div></div></section>
 
 <section id="tab-plays" class="tab-panel hidden">
+<div class="card"><h2>Year Stats Card</h2><p class="muted small">A shareable portrait card from your logged plays. Player and location stats only appear when they were recorded.</p><div class="year-card-controls"><select id="yearCardYear" aria-label="Year for stats card"></select><button id="yearCardShare" class="primary">Share card</button><button id="yearCardDownload">Download PNG</button></div><canvas id="yearCardCanvas" class="year-card-preview" width="1080" height="1350" aria-label="Year stats card preview"></canvas><div id="yearCardSummary" class="small muted" style="margin-top:12px;text-align:center"></div><div id="yearCardStatus" class="status"></div></div>
 <div class="card"><h2>Plays</h2>
 <div class="grid4 plays-stats"><div class="stat"><strong id="playsTotalPlays">—</strong><span>Total plays</span></div><div class="stat"><strong id="playsDistinctGames">—</strong><span>Distinct games</span></div><div class="stat"><strong id="playsThisYear">—</strong><span>Plays this year</span></div><div class="stat"><strong id="playsDistinctPlayers">—</strong><span>Distinct players</span></div></div>
 <div class="plays-filters"><input id="playsSearch" placeholder="Search by game or player"><select id="playsYear"><option value="">All years</option></select></div>
@@ -304,7 +306,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <script>
 const SUPABASE_URL="https://yivnzvgexutjacljqijr.supabase.co",SUPABASE_KEY="sb_publishable_lzEc-Mqaomi1jDtaFLst7Q_PcLvywrt";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
-const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('password'),signIn:$('signIn'),signOut:$('signOut'),authStatus:$('authStatus'),forgotPassword:$('forgotPassword'),resetCard:$('resetCard'),newPassword:$('newPassword'),savePassword:$('savePassword'),resetStatus:$('resetStatus'),accountEmail:$('accountEmail'),mode:$('mode'),scope:$('scope'),players:$('players'),time:$('time'),dizedOnly:$('dizedOnly'), ownedCount:$('ownedCount'),eligibleCount:$('eligibleCount'),unplayedCount:$('unplayedCount'),healthScoreMini:$('healthScoreMini'),wheel:$('wheel'),spin:$('spin'),result:$('result'),art:$('art'),gameName:$('gameName'),gameSubtitle:$('gameSubtitle'),gamePlayers:$('gamePlayers'),gameTime:$('gameTime'),gameWeight:$('gameWeight'),gameRating:$('gameRating'),gamePlayCount:$('gamePlayCount'),matchExplanation:$('matchExplanation'),learningBadges:$('learningBadges'), howlScore:$('howlScore'),scoreReasons:$('scoreReasons'), gameComments:$('gameComments'),bggLink:$('bggLink'),dizedLink:$('dizedLink'),rulebookLink:$('rulebookLink'),shelfBadge:$('shelfBadge'),youtubeLink:$('youtubeLink'),addQueue:$('addQueue'),play:$('play'),pass:$('pass'),passSnooze:$('passSnooze'),spinAgain:$('spinAgain'),chosenPanel:$('chosenPanel'),chosenTitle:$('chosenTitle'),completedPlayers:$('completedPlayers'),completedDuration:$('completedDuration'),completedDate:$('completedDate'),completedRating:$('completedRating'),completedNotes:$('completedNotes'),logCompletedPlay:$('logCompletedPlay'),cancelChosen:$('cancelChosen'),winnerOther:$('winnerOther'),logItBtn:$('logItBtn'),playStatus:$('playStatus'),queueList:$('queueList'),clearQueue:$('clearQueue'),playNextQueue:$('playNextQueue'),collectionSearch:$('collectionSearch'),collectionList:$('collectionList'),weightBands:$('weightBands'),weightSearch:$('weightSearch'),weightList:$('weightList'),healthScore:$('healthScore'),playedPct:$('playedPct'),recentPlays:$('recentPlays'), healthFill:$('healthFill'),healthWarnings:$('healthWarnings'),healthChallenge:$('healthChallenge'),statsDetail:$('statsDetail'),playHistory:$('playHistory'),passHistory:$('passHistory'),bggUsername:$('bggUsername'),syncBgg:$('syncBgg'),csv:$('csv'),reloadDb:$('reloadDb'),syncStatus:$('syncStatus'),syncSummary:$('syncSummary'),syncTotal:$('syncTotal'),syncNew:$('syncNew'),syncArt:$('syncArt'),syncRemaining:$('syncRemaining'),syncNow:$('syncNow'),lastSyncAt:$('lastSyncAt'),syncOwnedCount:$('syncOwnedCount'),syncBaseCount:$('syncBaseCount'),lastSyncResult:$('lastSyncResult'),staleSyncWarning:$('staleSyncWarning'),metadataBlock:$('metadataBlock'),expansionsNote:$('expansionsNote'),metadataTags:$('metadataTags'),gameDescription:$('gameDescription'), developerTools:$('developerTools'),testBggArt:$('testBggArt'),refreshSelectedArt:$('refreshSelectedArt'),testCollectionSync:$('testCollectionSync'),clearAppCache:$('clearAppCache'),devOutput:$('devOutput'),sidePlayers:$('sidePlayers'),sideTime:$('sideTime'), sideDized:$('sideDized'),sideOwned:$('sideOwned'),sideEligible:$('sideEligible'),playsSearch:$('playsSearch'),playsYear:$('playsYear'),playsList:$('playsList'),playsTotalPlays:$('playsTotalPlays'),playsDistinctGames:$('playsDistinctGames'),playsThisYear:$('playsThisYear'),playsDistinctPlayers:$('playsDistinctPlayers'),syncPlays:$('syncPlays'),playsSyncStatus:$('playsSyncStatus'),playsSyncHint:$('playsSyncHint'),gamePlayHistory:$('gamePlayHistory'),confetti:$('confetti')};
+const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('password'),signIn:$('signIn'),signOut:$('signOut'),authStatus:$('authStatus'),forgotPassword:$('forgotPassword'),resetCard:$('resetCard'),newPassword:$('newPassword'),savePassword:$('savePassword'),resetStatus:$('resetStatus'),accountEmail:$('accountEmail'),mode:$('mode'),scope:$('scope'),players:$('players'),time:$('time'),dizedOnly:$('dizedOnly'), ownedCount:$('ownedCount'),eligibleCount:$('eligibleCount'),unplayedCount:$('unplayedCount'),healthScoreMini:$('healthScoreMini'),wheel:$('wheel'),spin:$('spin'),result:$('result'),art:$('art'),gameName:$('gameName'),gameSubtitle:$('gameSubtitle'),gamePlayers:$('gamePlayers'),gameTime:$('gameTime'),gameWeight:$('gameWeight'),gameRating:$('gameRating'),gamePlayCount:$('gamePlayCount'),matchExplanation:$('matchExplanation'),learningBadges:$('learningBadges'), howlScore:$('howlScore'),scoreReasons:$('scoreReasons'), gameComments:$('gameComments'),bggLink:$('bggLink'),dizedLink:$('dizedLink'),rulebookLink:$('rulebookLink'),shelfBadge:$('shelfBadge'),youtubeLink:$('youtubeLink'),addQueue:$('addQueue'),play:$('play'),pass:$('pass'),passSnooze:$('passSnooze'),spinAgain:$('spinAgain'),chosenPanel:$('chosenPanel'),chosenTitle:$('chosenTitle'),completedPlayers:$('completedPlayers'),completedDuration:$('completedDuration'),completedDate:$('completedDate'),completedRating:$('completedRating'),completedNotes:$('completedNotes'),logCompletedPlay:$('logCompletedPlay'),cancelChosen:$('cancelChosen'),winnerOther:$('winnerOther'),logItBtn:$('logItBtn'),playStatus:$('playStatus'),queueList:$('queueList'),clearQueue:$('clearQueue'),playNextQueue:$('playNextQueue'),collectionSearch:$('collectionSearch'),collectionList:$('collectionList'),weightBands:$('weightBands'),weightSearch:$('weightSearch'),weightList:$('weightList'),healthScore:$('healthScore'),playedPct:$('playedPct'),recentPlays:$('recentPlays'), healthFill:$('healthFill'),healthWarnings:$('healthWarnings'),healthChallenge:$('healthChallenge'),statsDetail:$('statsDetail'),playHistory:$('playHistory'),passHistory:$('passHistory'),bggUsername:$('bggUsername'),syncBgg:$('syncBgg'),csv:$('csv'),reloadDb:$('reloadDb'),syncStatus:$('syncStatus'),syncSummary:$('syncSummary'),syncTotal:$('syncTotal'),syncNew:$('syncNew'),syncArt:$('syncArt'),syncRemaining:$('syncRemaining'),syncNow:$('syncNow'),lastSyncAt:$('lastSyncAt'),syncOwnedCount:$('syncOwnedCount'),syncBaseCount:$('syncBaseCount'),lastSyncResult:$('lastSyncResult'),staleSyncWarning:$('staleSyncWarning'),metadataBlock:$('metadataBlock'),expansionsNote:$('expansionsNote'),metadataTags:$('metadataTags'),gameDescription:$('gameDescription'), developerTools:$('developerTools'),testBggArt:$('testBggArt'),refreshSelectedArt:$('refreshSelectedArt'),testCollectionSync:$('testCollectionSync'),clearAppCache:$('clearAppCache'),devOutput:$('devOutput'),sidePlayers:$('sidePlayers'),sideTime:$('sideTime'), sideDized:$('sideDized'),sideOwned:$('sideOwned'),sideEligible:$('sideEligible'),playsSearch:$('playsSearch'),playsYear:$('playsYear'),playsList:$('playsList'),playsTotalPlays:$('playsTotalPlays'),playsDistinctGames:$('playsDistinctGames'),playsThisYear:$('playsThisYear'),playsDistinctPlayers:$('playsDistinctPlayers'),syncPlays:$('syncPlays'),playsSyncStatus:$('playsSyncStatus'),playsSyncHint:$('playsSyncHint'),gamePlayHistory:$('gamePlayHistory'),yearCardYear:$('yearCardYear'),yearCardCanvas:$('yearCardCanvas'),yearCardShare:$('yearCardShare'),yearCardDownload:$('yearCardDownload'),yearCardSummary:$('yearCardSummary'),yearCardStatus:$('yearCardStatus'),confetti:$('confetti')};
 const ctx=el.wheel.getContext('2d');
 let user=null,householdId=null,games=[],eligible=[],plays=[],participants=[],passes=[],queue=[],current=null,rotation=0,spinning=false,snapshots=[];
 
@@ -398,8 +400,173 @@ function participantLine(p,parts){if(parts&&parts.length){const winners=new Set(
 function playMeta(p){const duration=p.duration_minutes??p.length??p.duration;return [p.location?`📍 ${esc(decodeEntities(p.location))}`:'',duration?`${esc(duration)} min`:'',p.player_count?`${esc(p.player_count)} players`:'',p.rating?'★'.repeat(Math.min(5,Math.max(0,Number(p.rating)||0))):''].filter(Boolean).join(' • ')}
 function playComments(p){const seen=new Set();return [p.comments,p.notes].map(x=>String(x||'').trim()).filter(x=>x&&!seen.has(x)&&seen.add(x)).map(x=>`<div class="small muted" style="margin-top:4px">${esc(decodeEntities(x)).replace(/\n/g,'<br>')}</div>`).join('')}
 function renderPlaysSyncHint(){if(!el.syncPlays)return;const hasBgg=plays.some(p=>p.source==='bgg');el.syncPlays.textContent=hasBgg?'Sync plays from BGG':'Import all plays from BGG';if(el.playsSyncHint)el.playsSyncHint.textContent=hasBgg?'Pulls in new BGG plays since the last sync.':'No BGG plays imported yet — the first sync backfills your full BGG play history.'}
-function renderPlays(){renderPlaysSyncHint();if(!el.playsList)return;const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g])),byPlay=participantsByPlay();const sorted=[...plays].sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));const thisYear=String(new Date().getFullYear());el.playsTotalPlays.textContent=sorted.reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctGames.textContent=new Set(sorted.map(p=>p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).toLowerCase())).size;el.playsThisYear.textContent=sorted.filter(p=>playYear(p)===thisYear).reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctPlayers.textContent=new Set((participants||[]).map(x=>String(x.player_name||x.bgg_username||'').trim().toLowerCase()).filter(Boolean)).size;const years=[...new Set(sorted.map(playYear).filter(Boolean))].sort().reverse();const selectedYear=el.playsYear.value;el.playsYear.innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');el.playsYear.value=years.includes(selectedYear)?selectedYear:'';if(!sorted.length){el.playsList.innerHTML='<div class="notice">No plays yet. Sync your BGG plays in <strong>Settings</strong> with “Sync plays from BGG”, or log a completed play from the Tonight tab.</div>';return}const q=(el.playsSearch.value||'').trim().toLowerCase(),year=el.playsYear.value;const filtered=sorted.filter(p=>(!year||playYear(p)===year)&&(!q||playGameName(p,byId,byBgg).toLowerCase().includes(q)||String(p.winner_name||'').toLowerCase().includes(q)||(byPlay.get(String(p.id))||[]).some(x=>String(x.player_name||'').toLowerCase().includes(q)||String(x.bgg_username||'').toLowerCase().includes(q))));if(!filtered.length){el.playsList.innerHTML='<div class="muted">No plays match your search or year filter.</div>';return}el.playsList.innerHTML=`<div class="small muted">${filtered.length} play${filtered.length===1?'':'s'}${filtered.length>200?' — showing the most recent 200':''}</div>`+filtered.slice(0,200).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(playGameName(p,byId,byBgg))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span><span class="small muted">${esc(formatPlayDate(p))}</span></div>${meta?`<div class="small muted" style="margin-top:4px">${meta}</div>`:''}${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('')}
+function renderPlays(){renderPlaysSyncHint();renderYearCard();if(!el.playsList)return;const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g])),byPlay=participantsByPlay();const sorted=[...plays].sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));const thisYear=String(new Date().getFullYear());el.playsTotalPlays.textContent=sorted.reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctGames.textContent=new Set(sorted.map(p=>p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).toLowerCase())).size;el.playsThisYear.textContent=sorted.filter(p=>playYear(p)===thisYear).reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctPlayers.textContent=new Set((participants||[]).map(x=>String(x.player_name||x.bgg_username||'').trim().toLowerCase()).filter(Boolean)).size;const years=[...new Set(sorted.map(playYear).filter(Boolean))].sort().reverse();const selectedYear=el.playsYear.value;el.playsYear.innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');el.playsYear.value=years.includes(selectedYear)?selectedYear:'';if(!sorted.length){el.playsList.innerHTML='<div class="notice">No plays yet. Sync your BGG plays in <strong>Settings</strong> with “Sync plays from BGG”, or log a completed play from the Tonight tab.</div>';return}const q=(el.playsSearch.value||'').trim().toLowerCase(),year=el.playsYear.value;const filtered=sorted.filter(p=>(!year||playYear(p)===year)&&(!q||playGameName(p,byId,byBgg).toLowerCase().includes(q)||String(p.winner_name||'').toLowerCase().includes(q)||(byPlay.get(String(p.id))||[]).some(x=>String(x.player_name||'').toLowerCase().includes(q)||String(x.bgg_username||'').toLowerCase().includes(q))));if(!filtered.length){el.playsList.innerHTML='<div class="muted">No plays match your search or year filter.</div>';return}el.playsList.innerHTML=`<div class="small muted">${filtered.length} play${filtered.length===1?'':'s'}${filtered.length>200?' — showing the most recent 200':''}</div>`+filtered.slice(0,200).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(playGameName(p,byId,byBgg))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span><span class="small muted">${esc(formatPlayDate(p))}</span></div>${meta?`<div class="small muted" style="margin-top:4px">${meta}</div>`:''}${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('')}
 function renderGamePlayHistory(g){if(!el.gamePlayHistory)return;const mine=plays.filter(p=>(p.game_id!=null&&String(p.game_id)===String(g.id))||(p.bgg_object_id!=null&&g.bgg_id!=null&&String(p.bgg_object_id)===String(g.bgg_id))).sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));if(!mine.length){el.gamePlayHistory.classList.add('hidden');el.gamePlayHistory.innerHTML='';return}const byPlay=participantsByPlay(),total=mine.reduce((n,p)=>n+playQuantity(p),0);el.gamePlayHistory.innerHTML=`<h3>Play history</h3><div class="small muted">${total} play${total===1?'':'s'} · Last played ${esc(formatPlayDate(mine[0]))}</div>`+mine.slice(0,5).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(formatPlayDate(p))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span>${meta?`<span class="small muted">${meta}</span>`:''}</div>${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('');el.gamePlayHistory.classList.remove('hidden')}
+/* v10.19 Year Stats Card: derived entirely from logged plays. Sparse
+   player/location data is shown only when present; duration is not
+   claimed because historical BGG plays rarely carry it. */
+function playMonth(p){const m=String(p.played_at||'').match(/^\d{4}-(\d{2})-\d{2}/);if(m)return Number(m[1])-1;const d=new Date(p.played_at);return isNaN(d)?-1:d.getMonth()}
+function playDateKey(p){const m=String(p.played_at||'').match(/^(\d{4}-\d{2}-\d{2})/);if(m)return m[1];const d=new Date(p.played_at);return isNaN(d)?'':d.toISOString().slice(0,10)}
+function playGameKey(p,byId,byBgg){return p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).trim().toLowerCase()}
+function computeYearStats(year){
+  const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g]));
+  const all=[...plays].filter(p=>playYear(p)).sort((a,b)=>String(a.played_at||'').localeCompare(String(b.played_at||'')));
+  const firstYearByGame=new Map();
+  all.forEach(p=>{const k=playGameKey(p,byId,byBgg);if(!firstYearByGame.has(k))firstYearByGame.set(k,playYear(p))});
+  const inYear=all.filter(p=>playYear(p)===String(year));
+  const gameCounts=new Map(),months=Array(12).fill(0),days=new Set(),locations=new Map();
+  let totalPlays=0;
+  inYear.forEach(p=>{
+    const qty=playQuantity(p),k=playGameKey(p,byId,byBgg);
+    totalPlays+=qty;
+    if(!gameCounts.has(k))gameCounts.set(k,{name:playGameName(p,byId,byBgg),count:0});
+    gameCounts.get(k).count+=qty;
+    const month=playMonth(p);if(month>=0&&month<12)months[month]+=qty;
+    const day=playDateKey(p);if(day)days.add(day);
+    const loc=String(p.location||'').trim();if(loc)locations.set(loc,(locations.get(loc)||0)+qty);
+  });
+  const ranked=[...gameCounts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+  const countsDesc=ranked.map(g=>g.count);
+  let hIndex=0;countsDesc.forEach((c,i)=>{if(c>=i+1)hIndex=i+1});
+  const yearPlayIds=new Set(inYear.map(p=>String(p.id)));
+  const playerNames=new Set();
+  (participants||[]).forEach(x=>{if(!yearPlayIds.has(String(participantPlayId(x))))return;const n=String(x.player_name||x.bgg_username||'').trim().toLowerCase();if(n)playerNames.add(n)});
+  const topLocation=[...locations.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]||null;
+  const owned=games.filter(g=>g.owned);
+  const playedOwned=owned.filter(g=>Number(g.num_plays)>0||plays.some(p=>p.game_id!=null&&String(p.game_id)===String(g.id)));
+  return {
+    year:String(year),totalPlays,playRecords:inYear.length,
+    distinctGames:gameCounts.size,
+    newGames:[...gameCounts.keys()].filter(k=>firstYearByGame.get(k)===String(year)).length,
+    topGames:ranked.slice(0,5),months,daysPlayed:days.size,hIndex,
+    distinctPlayers:playerNames.size,
+    topLocation:topLocation?{name:decodeEntities(topLocation[0]),count:topLocation[1]}:null,
+    owned:owned.length,unplayed:Math.max(0,owned.length-playedOwned.length)
+  };
+}
+function yearCardYears(){return [...new Set(plays.map(playYear).filter(Boolean))].sort().reverse()}
+function selectedYearCardYear(){
+  const years=yearCardYears(),current=String(new Date().getFullYear());
+  if(el.yearCardYear&&years.includes(el.yearCardYear.value))return el.yearCardYear.value;
+  return years.includes(current)?current:(years[0]||current);
+}
+function roundedRect(ctx,x,y,w,h,r){const rad=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+rad,y);ctx.arcTo(x+w,y,x+w,y+h,rad);ctx.arcTo(x+w,y+h,x,y+h,rad);ctx.arcTo(x,y+h,x,y,rad);ctx.arcTo(x,y,x+w,y,rad);ctx.closePath()}
+function fitCanvasText(ctx,text,maxWidth){let t=String(text||'');if(ctx.measureText(t).width<=maxWidth)return t;while(t.length>1&&ctx.measureText(t+'…').width>maxWidth)t=t.slice(0,-1);return t+'…'}
+function drawYearCard(stats){
+  const canvas=el.yearCardCanvas;if(!canvas||!canvas.getContext)return;
+  const ctx=canvas.getContext('2d'),W=1080,H=1350;
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#111b31');bg.addColorStop(.55,'#08101f');bg.addColorStop(1,'#1a1030');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const glow=ctx.createRadialGradient(880,120,20,880,120,520);glow.addColorStop(0,'rgba(240,138,164,.34)');glow.addColorStop(1,'rgba(240,138,164,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  const glow2=ctx.createRadialGradient(90,1240,20,90,1240,560);glow2.addColorStop(0,'rgba(124,58,237,.38)');glow2.addColorStop(1,'rgba(124,58,237,0)');
+  ctx.fillStyle=glow2;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(240,138,164,.55)';ctx.lineWidth=3;roundedRect(ctx,36,36,W-72,H-72,42);ctx.stroke();
+  ctx.textAlign='center';
+  ctx.fillStyle='#f8e7b8';ctx.beginPath();ctx.arc(W/2,118,42,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111b31';ctx.beginPath();ctx.arc(W/2+24,104,38,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f08aa4';ctx.font='900 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  ctx.fillText('THE HOWLING MEEPLE',W/2,205);
+  ctx.fillStyle='#f8fafc';ctx.font='900 118px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  ctx.fillText(stats.year,W/2,322);
+  ctx.fillStyle='#9fb0cc';ctx.font='800 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  ctx.fillText('YEAR IN GAMES',W/2,368);
+  const tiles=[
+    [stats.totalPlays,'Plays'],[stats.distinctGames,'Games played'],[stats.newGames,'New to me'],
+    [stats.daysPlayed,'Days played'],[stats.hIndex,'H-index'],
+    stats.distinctPlayers?[stats.distinctPlayers,'Players logged']:[stats.owned,'Games owned']
+  ];
+  tiles.forEach((tile,i)=>{
+    const col=i%3,row=Math.floor(i/3),x=72+col*320,y=408+row*150;
+    ctx.fillStyle='rgba(13,23,40,.88)';roundedRect(ctx,x,y,288,126,24);ctx.fill();
+    ctx.strokeStyle='rgba(45,60,95,.95)';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#f8fafc';ctx.font='900 58px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+    ctx.fillText(String(tile[0]),x+144,y+62);
+    ctx.fillStyle='#9fb0cc';ctx.font='800 25px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+    ctx.fillText(tile[1].toUpperCase(),x+144,y+100);
+  });
+  ctx.textAlign='left';ctx.fillStyle='#f08aa4';ctx.font='900 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  ctx.fillText('TOP GAMES',72,762);
+  const maxTop=Math.max(1,...stats.topGames.map(g=>g.count));
+  if(stats.topGames.length){
+    stats.topGames.forEach((g,i)=>{
+      const y=792+i*58;
+      ctx.fillStyle='#c4b5fd';ctx.font='900 30px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+      ctx.fillText(String(i+1),72,y+30);
+      ctx.fillStyle='rgba(124,58,237,.32)';roundedRect(ctx,118,y,760,42,14);ctx.fill();
+      ctx.fillStyle='rgba(139,92,246,.88)';roundedRect(ctx,118,y,Math.max(42,760*g.count/maxTop),42,14);ctx.fill();
+      ctx.fillStyle='#f8fafc';ctx.font='800 29px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+      ctx.fillText(fitCanvasText(ctx,g.name,700),138,y+31);
+      ctx.textAlign='right';ctx.fillText(String(g.count),1008,y+31);ctx.textAlign='left';
+    });
+  }else{
+    ctx.fillStyle='#9fb0cc';ctx.font='700 30px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+    ctx.fillText('No plays logged this year yet.',72,830);
+  }
+  ctx.fillStyle='#f08aa4';ctx.font='900 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  ctx.fillText('PLAYS BY MONTH',72,1128);
+  const maxMonth=Math.max(1,...stats.months),monthLabels=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  stats.months.forEach((count,i)=>{
+    const x=72+i*78,barH=count?Math.max(10,92*count/maxMonth):4,y=1240-barH;
+    ctx.fillStyle=count?'#f08aa4':'rgba(159,176,204,.28)';
+    roundedRect(ctx,x,y,48,barH,10);ctx.fill();
+    ctx.fillStyle='#9fb0cc';ctx.font='800 22px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';ctx.textAlign='center';
+    ctx.fillText(monthLabels[i],x+24,1272);
+    if(count){ctx.fillStyle='#f8fafc';ctx.font='800 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';ctx.fillText(String(count),x+24,y-8)}
+    ctx.textAlign='left';
+  });
+  const footerBits=['@thehowlingmeeple'];
+  if(stats.topLocation)footerBits.push('Top spot: '+stats.topLocation.name);
+  if(stats.owned)footerBits.push(stats.unplayed+' still unplayed');
+  ctx.fillStyle='#9fb0cc';ctx.font='700 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';ctx.textAlign='center';
+  ctx.fillText(fitCanvasText(ctx,footerBits.join('  •  '),900),W/2,1304);
+}
+function renderYearCard(){
+  if(!el.yearCardCanvas)return;
+  const years=yearCardYears(),year=selectedYearCardYear();
+  if(el.yearCardYear){
+    el.yearCardYear.innerHTML=(years.length?years:[year]).map(y=>`<option value="${y}">${y}</option>`).join('');
+    el.yearCardYear.value=year;
+  }
+  const stats=computeYearStats(year);
+  drawYearCard(stats);
+  if(el.yearCardSummary){
+    const bits=[`${stats.totalPlays} plays`,`${stats.distinctGames} games`,`${stats.newGames} new to me`,`H-index ${stats.hIndex}`];
+    if(stats.distinctPlayers)bits.push(`${stats.distinctPlayers} players logged`);
+    if(stats.topLocation)bits.push(`top spot ${stats.topLocation.name}`);
+    el.yearCardSummary.textContent=stats.totalPlays?bits.join(' · '):`No plays logged in ${year} yet — sync BGG plays in Settings.`;
+  }
+  return stats;
+}
+function yearCardBlob(){return new Promise((resolve,reject)=>{try{el.yearCardCanvas.toBlob(b=>b?resolve(b):reject(new Error('Could not create the PNG.')),'image/png')}catch(e){reject(e)}})}
+async function downloadYearCard(){
+  try{
+    renderYearCard();
+    const blob=await yearCardBlob(),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=`howling-meeple-${selectedYearCardYear()}-year-card.png`;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    status(el.yearCardStatus,'Year card PNG downloaded (1080 × 1350).','ok');
+  }catch(e){status(el.yearCardStatus,`Could not download the year card: ${e.message||e}`,'error')}
+}
+async function shareYearCard(){
+  try{
+    renderYearCard();
+    const year=selectedYearCardYear(),blob=await yearCardBlob();
+    const file=new File([blob],`howling-meeple-${year}-year-card.png`,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      await navigator.share({files:[file],title:`The Howling Meeple — ${year} Year in Games`,text:`My ${year} year in games 🐺🎲`});
+      status(el.yearCardStatus,'Year card shared.','ok');
+    }else{
+      await downloadYearCard();
+      status(el.yearCardStatus,'Sharing is not available here, so the PNG was downloaded instead.','ok');
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError'){status(el.yearCardStatus,'Share cancelled.');return}
+    status(el.yearCardStatus,`Could not share the year card: ${e.message||e}`,'error');
+  }
+}
+/* end v10.19 Year Stats Card */
 async function syncPlaysFromBgg(){const username=el.bggUsername.value.trim();if(!username)return status(el.playsSyncStatus,'Enter your BGG username above first.','error');const mode=plays.some(p=>p.source==='bgg')?'incremental':'backfill';el.syncPlays.disabled=true;status(el.playsSyncStatus,mode==='backfill'?'Importing your full BGG play history. BGG may take a short time to prepare it…':'Syncing new plays from BGG…');try{const {data,error}=await sb.functions.invoke('sync-bgg-plays',{body:{username,householdId,mode}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadAll();const counts=data&&typeof data==='object'?[['playsUpserted','plays synced'],['participants','participants'],['skipped','skipped'],['unmatchedGames','unmatched games'],['totalReported','reported by BGG']].filter(([k])=>data[k]!=null).map(([k,label])=>`${data[k]} ${label}`):[];status(el.playsSyncStatus,`Plays sync ${data?.complete===false?'partially complete — more pages remain, tap Sync plays from BGG again to continue':'complete'} (${data?.mode||mode})${counts.length?': '+counts.join(', '):''}. ${plays.length} plays now in the app — see the Plays tab.`,'ok')}catch(error){try{await loadAll()}catch(e){}const message=error?.message||String(error);if(/fetch|network|timeout|timed out|abort|load failed/i.test(message))status(el.playsSyncStatus,'Sync response was not received, but the sync may have completed on the server — data reloaded. Check the Plays tab; tap Sync plays from BGG again if plays are missing.','ok');else status(el.playsSyncStatus,`Plays sync failed: ${message} Data was reloaded — check the Plays tab in case some plays arrived.`,'error')}finally{el.syncPlays.disabled=false;renderPlays()}}
 
 function devPrint(label,payload){
@@ -438,7 +605,7 @@ let settingsTimer;function scheduleSettingsSave(){applyFilters();clearTimeout(se
 
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden')})
 function showResetForm(){el.authCard.classList.add('hidden');el.app.classList.add('hidden');el.resetCard.classList.remove('hidden')}let isRecovery=location.hash.includes('type=recovery');if(isRecovery)showResetForm();async function sendPasswordReset(e){if(e)e.preventDefault();let email=el.email.value.trim();if(!email){email=(prompt('Enter the email address for your account:')||'').trim();if(!email)return status(el.authStatus,'Enter your email address to reset your password.','error');el.email.value=email}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://sjsfossil.github.io/bgg-game-spinner/'});if(error)return status(el.authStatus,error.message,'error');status(el.authStatus,'Password reset email sent to '+email+'. Check your inbox for the link.','ok')}async function saveNewPassword(){const pw=el.newPassword.value;if(!pw)return status(el.resetStatus,'Enter a new password.','error');const{error}=await sb.auth.updateUser({password:pw});if(error)return status(el.resetStatus,error.message,'error');el.newPassword.value='';await sb.auth.signOut();el.resetCard.classList.add('hidden');el.authCard.classList.remove('hidden');status(el.authStatus,'Your password was updated. Sign in with your new password.','ok')}el.forgotPassword.onclick=sendPasswordReset;el.savePassword.onclick=saveNewPassword;sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){isRecovery=true;showResetForm()}});el.signIn.onclick=async()=>{const{data,error}=await sb.auth.signInWithPassword({email:el.email.value.trim(),password:el.password.value});if(error)return status(el.authStatus,error.message,'error');enterApp(data.user)};el.signOut.onclick=async()=>{await sb.auth.signOut();location.reload()}
-;[el.mode,el.scope,el.players,el.time,el.dizedOnly].forEach(x=>x.oninput=scheduleSettingsSave); el.spin.onclick=spin;el.spinAgain.onclick=spin;el.play.onclick=chooseCurrentGame;el.logCompletedPlay.onclick=logPlay;el.cancelChosen.onclick=()=>{el.chosenPanel.classList.add('hidden');el.play.disabled=false;el.play.textContent='✓ CHOOSE THIS GAME'};el.pass.onclick=()=>passGame(false);el.passSnooze.onclick=()=>passGame(true);el.addQueue.onclick=addQueue;el.collectionSearch.oninput=renderCollection;if(el.playsSearch)el.playsSearch.oninput=renderPlays;if(el.playsYear)el.playsYear.onchange=renderPlays;if(el.weightSearch)el.weightSearch.oninput=renderWeight;el.clearQueue.onclick=async()=>{const {error}=await sb.from('game_night_queue').delete().eq('household_id',householdId);if(error)return alert(`Could not clear the queue: ${error.message}`);await loadAll()};el.playNextQueue.onclick=()=>playNextInQueue(); 
+;[el.mode,el.scope,el.players,el.time,el.dizedOnly].forEach(x=>x.oninput=scheduleSettingsSave); el.spin.onclick=spin;el.spinAgain.onclick=spin;el.play.onclick=chooseCurrentGame;el.logCompletedPlay.onclick=logPlay;el.cancelChosen.onclick=()=>{el.chosenPanel.classList.add('hidden');el.play.disabled=false;el.play.textContent='✓ CHOOSE THIS GAME'};el.pass.onclick=()=>passGame(false);el.passSnooze.onclick=()=>passGame(true);el.addQueue.onclick=addQueue;el.collectionSearch.oninput=renderCollection;if(el.playsSearch)el.playsSearch.oninput=renderPlays;if(el.playsYear)el.playsYear.onchange=renderPlays;if(el.yearCardYear)el.yearCardYear.onchange=renderYearCard;if(el.yearCardShare)el.yearCardShare.onclick=shareYearCard;if(el.yearCardDownload)el.yearCardDownload.onclick=downloadYearCard;if(el.weightSearch)el.weightSearch.oninput=renderWeight;el.clearQueue.onclick=async()=>{const {error}=await sb.from('game_night_queue').delete().eq('household_id',householdId);if(error)return alert(`Could not clear the queue: ${error.message}`);await loadAll()};el.playNextQueue.onclick=()=>playNextInQueue(); 
 el.csv.onchange=async e=>{const file=e.target.files[0];if(!file)return;status(el.syncStatus,'Importing BGG CSV…');const rows=parseCSV(await file.text()),mapped=[...new Map(rows.map(csvGame).filter(g=>g.bgg_id&&g.name).map(g=>[g.bgg_id,g])).values()];for(let i=0;i<mapped.length;i+=100){const {error}=await sb.from('games').upsert(mapped.slice(i,i+100),{onConflict:'household_id,bgg_id'});if(error)return status(el.syncStatus,`CSV import failed: ${error.message}`,'error')}await loadAll()};
 el.reloadDb.onclick=loadAll;el.syncNow.onclick=()=>el.syncBgg.click();el.syncBgg.onclick=async()=>{
  const username=el.bggUsername.value.trim();
