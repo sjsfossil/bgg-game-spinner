@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.21</title>
+<title>The Howling Meeple Companion v10.22</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -119,6 +119,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 .filter-switch input{width:auto;transform:scale(1.25)}.mode-note{font-size:.8rem;color:var(--muted);margin-top:7px}
 @media(max-width:760px){.pick-hero{grid-template-columns:1fr}.pick-cover{min-height:320px}.pick-title{font-size:1.9rem}.quick-stats{grid-template-columns:repeat(2,1fr)}.decision-grid,.secondary-actions{grid-template-columns:1fr}}
 .year-card-controls{display:grid;grid-template-columns:180px 1fr 1fr;gap:10px;margin:14px 0}.year-card-preview{display:block;width:min(100%,540px);height:auto;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#08101f;box-shadow:0 18px 44px rgba(0,0,0,.35)}@media(max-width:720px){.year-card-controls{grid-template-columns:1fr}}
+.cost-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.cost-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}.cost-row:last-child{border-bottom:0}.price-entry-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}@media(max-width:720px){.cost-grid{grid-template-columns:1fr 1fr}.price-entry-row{grid-template-columns:1fr 90px auto}}
 .plays-filters{display:grid;grid-template-columns:1fr 180px;gap:10px;margin:14px 0}.play-item{padding:12px 0;border-bottom:1px solid var(--line)}.play-item:last-child{border-bottom:0}@media(max-width:720px){.plays-filters{grid-template-columns:1fr}.grid4.plays-stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -234,6 +235,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 
     <p id="expansionsNote" class="expansions-note hidden"></p>
     <div id="gamePlayHistory" class="card mini-card hidden"></div>
+    <div id="gameCostCard" class="card mini-card hidden"></div>
   <div class="grid2 reveal-lower">
       <div class="card mini-card"><h3>Howl Score</h3><div id="howlScore" class="score">0</div></div>
       <div class="card mini-card"><h3>Score Details</h3><div id="scoreReasons"></div></div>
@@ -312,6 +314,14 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <div class="row" style="margin-top:12px"><button id="createChallenge" class="primary">Create challenge</button></div>
 <div id="challengeStatus" class="status"></div></div>
 <div class="card"><h2>Player Stats</h2><div id="playerStats" class="muted">Loading player stats…</div></div>
+<div class="card"><h2>Value &amp; Cost-per-Play</h2><p class="muted small">What your shelf actually costs per play. Add prices below — best value, dust collectors, and sell candidates update as you go. Base games only; expansions excluded.</p><div id="valueStats" class="muted">Loading value stats…</div>
+<h3 style="margin-top:18px">Add prices</h3><p class="muted small">Owned base games with no price yet. Enter what you paid (best guess is fine) and save — or paste CSV lines <code>name,price</code> below.</p>
+<input id="priceSearch" placeholder="Filter games missing a price">
+<div id="priceEntryList" style="margin-top:8px"></div>
+<div id="priceEntryStatus" class="status"></div>
+<label class="field" style="margin-top:14px"><span>Bulk CSV import (name,price[,acquired YYYY-MM-DD] — one per line)</span><textarea id="priceCsv" rows="4" placeholder="Wingspan,55&#10;Cascadia,32,2025-03-01"></textarea></label>
+<div class="row" style="margin-top:10px"><button id="priceCsvImport" class="primary">Import prices</button></div>
+<div id="priceCsvStatus" class="status"></div></div>
 <div class="card"><h2>Plays</h2>
 <div class="grid4 plays-stats"><div class="stat"><strong id="playsTotalPlays">—</strong><span>Total plays</span></div><div class="stat"><strong id="playsDistinctGames">—</strong><span>Distinct games</span></div><div class="stat"><strong id="playsThisYear">—</strong><span>Plays this year</span></div><div class="stat"><strong id="playsDistinctPlayers">—</strong><span>Distinct players</span></div></div>
 <div class="plays-filters"><input id="playsSearch" placeholder="Search by game or player"><select id="playsYear"><option value="">All years</option></select></div>
@@ -345,7 +355,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <script>
 const SUPABASE_URL="https://yivnzvgexutjacljqijr.supabase.co",SUPABASE_KEY="sb_publishable_lzEc-Mqaomi1jDtaFLst7Q_PcLvywrt";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
-const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('password'),signIn:$('signIn'),signOut:$('signOut'),authStatus:$('authStatus'),forgotPassword:$('forgotPassword'),resetCard:$('resetCard'),newPassword:$('newPassword'),savePassword:$('savePassword'),resetStatus:$('resetStatus'),accountEmail:$('accountEmail'),mode:$('mode'),scope:$('scope'),players:$('players'),time:$('time'),dizedOnly:$('dizedOnly'), ownedCount:$('ownedCount'),eligibleCount:$('eligibleCount'),unplayedCount:$('unplayedCount'),healthScoreMini:$('healthScoreMini'),wheel:$('wheel'),spin:$('spin'),result:$('result'),art:$('art'),gameName:$('gameName'),gameSubtitle:$('gameSubtitle'),gamePlayers:$('gamePlayers'),gameTime:$('gameTime'),gameWeight:$('gameWeight'),gameRating:$('gameRating'),gamePlayCount:$('gamePlayCount'),matchExplanation:$('matchExplanation'),learningBadges:$('learningBadges'), howlScore:$('howlScore'),scoreReasons:$('scoreReasons'), gameComments:$('gameComments'),bggLink:$('bggLink'),dizedLink:$('dizedLink'),rulebookLink:$('rulebookLink'),shelfBadge:$('shelfBadge'),youtubeLink:$('youtubeLink'),addQueue:$('addQueue'),play:$('play'),pass:$('pass'),passSnooze:$('passSnooze'),spinAgain:$('spinAgain'),chosenPanel:$('chosenPanel'),chosenTitle:$('chosenTitle'),completedPlayers:$('completedPlayers'),completedDuration:$('completedDuration'),completedDate:$('completedDate'),completedRating:$('completedRating'),completedNotes:$('completedNotes'),logCompletedPlay:$('logCompletedPlay'),cancelChosen:$('cancelChosen'),winnerOther:$('winnerOther'),logItBtn:$('logItBtn'),playStatus:$('playStatus'),queueList:$('queueList'),clearQueue:$('clearQueue'),playNextQueue:$('playNextQueue'),collectionSearch:$('collectionSearch'),collectionList:$('collectionList'),weightBands:$('weightBands'),weightSearch:$('weightSearch'),weightList:$('weightList'),healthScore:$('healthScore'),playedPct:$('playedPct'),recentPlays:$('recentPlays'), healthFill:$('healthFill'),healthWarnings:$('healthWarnings'),healthChallenge:$('healthChallenge'),statsDetail:$('statsDetail'),playHistory:$('playHistory'),passHistory:$('passHistory'),bggUsername:$('bggUsername'),syncBgg:$('syncBgg'),csv:$('csv'),reloadDb:$('reloadDb'),syncStatus:$('syncStatus'),syncSummary:$('syncSummary'),syncTotal:$('syncTotal'),syncNew:$('syncNew'),syncArt:$('syncArt'),syncRemaining:$('syncRemaining'),syncNow:$('syncNow'),lastSyncAt:$('lastSyncAt'),syncOwnedCount:$('syncOwnedCount'),syncBaseCount:$('syncBaseCount'),lastSyncResult:$('lastSyncResult'),staleSyncWarning:$('staleSyncWarning'),metadataBlock:$('metadataBlock'),expansionsNote:$('expansionsNote'),metadataTags:$('metadataTags'),gameDescription:$('gameDescription'), developerTools:$('developerTools'),testBggArt:$('testBggArt'),refreshSelectedArt:$('refreshSelectedArt'),testCollectionSync:$('testCollectionSync'),clearAppCache:$('clearAppCache'),devOutput:$('devOutput'),sidePlayers:$('sidePlayers'),sideTime:$('sideTime'), sideDized:$('sideDized'),sideOwned:$('sideOwned'),sideEligible:$('sideEligible'),playsSearch:$('playsSearch'),playsYear:$('playsYear'),playsList:$('playsList'),playsTotalPlays:$('playsTotalPlays'),playsDistinctGames:$('playsDistinctGames'),playsThisYear:$('playsThisYear'),playsDistinctPlayers:$('playsDistinctPlayers'),syncPlays:$('syncPlays'),playsSyncStatus:$('playsSyncStatus'),playsSyncHint:$('playsSyncHint'),gamePlayHistory:$('gamePlayHistory'),yearCardYear:$('yearCardYear'),yearCardCanvas:$('yearCardCanvas'),yearCardShare:$('yearCardShare'),yearCardDownload:$('yearCardDownload'),yearCardSummary:$('yearCardSummary'),yearCardStatus:$('yearCardStatus'),challengesList:$('challengesList'),challengeName:$('challengeName'),challengeType:$('challengeType'),challengeTarget:$('challengeTarget'),challengeStart:$('challengeStart'),challengeEnd:$('challengeEnd'),challengeBeforeYear:$('challengeBeforeYear'),challengeGames:$('challengeGames'),createChallenge:$('createChallenge'),challengeStatus:$('challengeStatus'),playerStats:$('playerStats'),confetti:$('confetti')};
+const el={authCard:$('authCard'),app:$('app'),email:$('email'),password:$('password'),signIn:$('signIn'),signOut:$('signOut'),authStatus:$('authStatus'),forgotPassword:$('forgotPassword'),resetCard:$('resetCard'),newPassword:$('newPassword'),savePassword:$('savePassword'),resetStatus:$('resetStatus'),accountEmail:$('accountEmail'),mode:$('mode'),scope:$('scope'),players:$('players'),time:$('time'),dizedOnly:$('dizedOnly'), ownedCount:$('ownedCount'),eligibleCount:$('eligibleCount'),unplayedCount:$('unplayedCount'),healthScoreMini:$('healthScoreMini'),wheel:$('wheel'),spin:$('spin'),result:$('result'),art:$('art'),gameName:$('gameName'),gameSubtitle:$('gameSubtitle'),gamePlayers:$('gamePlayers'),gameTime:$('gameTime'),gameWeight:$('gameWeight'),gameRating:$('gameRating'),gamePlayCount:$('gamePlayCount'),matchExplanation:$('matchExplanation'),learningBadges:$('learningBadges'), howlScore:$('howlScore'),scoreReasons:$('scoreReasons'), gameComments:$('gameComments'),bggLink:$('bggLink'),dizedLink:$('dizedLink'),rulebookLink:$('rulebookLink'),shelfBadge:$('shelfBadge'),youtubeLink:$('youtubeLink'),addQueue:$('addQueue'),play:$('play'),pass:$('pass'),passSnooze:$('passSnooze'),spinAgain:$('spinAgain'),chosenPanel:$('chosenPanel'),chosenTitle:$('chosenTitle'),completedPlayers:$('completedPlayers'),completedDuration:$('completedDuration'),completedDate:$('completedDate'),completedRating:$('completedRating'),completedNotes:$('completedNotes'),logCompletedPlay:$('logCompletedPlay'),cancelChosen:$('cancelChosen'),winnerOther:$('winnerOther'),logItBtn:$('logItBtn'),playStatus:$('playStatus'),queueList:$('queueList'),clearQueue:$('clearQueue'),playNextQueue:$('playNextQueue'),collectionSearch:$('collectionSearch'),collectionList:$('collectionList'),weightBands:$('weightBands'),weightSearch:$('weightSearch'),weightList:$('weightList'),healthScore:$('healthScore'),playedPct:$('playedPct'),recentPlays:$('recentPlays'), healthFill:$('healthFill'),healthWarnings:$('healthWarnings'),healthChallenge:$('healthChallenge'),statsDetail:$('statsDetail'),playHistory:$('playHistory'),passHistory:$('passHistory'),bggUsername:$('bggUsername'),syncBgg:$('syncBgg'),csv:$('csv'),reloadDb:$('reloadDb'),syncStatus:$('syncStatus'),syncSummary:$('syncSummary'),syncTotal:$('syncTotal'),syncNew:$('syncNew'),syncArt:$('syncArt'),syncRemaining:$('syncRemaining'),syncNow:$('syncNow'),lastSyncAt:$('lastSyncAt'),syncOwnedCount:$('syncOwnedCount'),syncBaseCount:$('syncBaseCount'),lastSyncResult:$('lastSyncResult'),staleSyncWarning:$('staleSyncWarning'),metadataBlock:$('metadataBlock'),expansionsNote:$('expansionsNote'),metadataTags:$('metadataTags'),gameDescription:$('gameDescription'), developerTools:$('developerTools'),testBggArt:$('testBggArt'),refreshSelectedArt:$('refreshSelectedArt'),testCollectionSync:$('testCollectionSync'),clearAppCache:$('clearAppCache'),devOutput:$('devOutput'),sidePlayers:$('sidePlayers'),sideTime:$('sideTime'), sideDized:$('sideDized'),sideOwned:$('sideOwned'),sideEligible:$('sideEligible'),playsSearch:$('playsSearch'),playsYear:$('playsYear'),playsList:$('playsList'),playsTotalPlays:$('playsTotalPlays'),playsDistinctGames:$('playsDistinctGames'),playsThisYear:$('playsThisYear'),playsDistinctPlayers:$('playsDistinctPlayers'),syncPlays:$('syncPlays'),playsSyncStatus:$('playsSyncStatus'),playsSyncHint:$('playsSyncHint'),gamePlayHistory:$('gamePlayHistory'),yearCardYear:$('yearCardYear'),yearCardCanvas:$('yearCardCanvas'),yearCardShare:$('yearCardShare'),yearCardDownload:$('yearCardDownload'),yearCardSummary:$('yearCardSummary'),yearCardStatus:$('yearCardStatus'),challengesList:$('challengesList'),challengeName:$('challengeName'),challengeType:$('challengeType'),challengeTarget:$('challengeTarget'),challengeStart:$('challengeStart'),challengeEnd:$('challengeEnd'),challengeBeforeYear:$('challengeBeforeYear'),challengeGames:$('challengeGames'),createChallenge:$('createChallenge'),challengeStatus:$('challengeStatus'),playerStats:$('playerStats'),gameCostCard:$('gameCostCard'),valueStats:$('valueStats'),priceSearch:$('priceSearch'),priceEntryList:$('priceEntryList'),priceEntryStatus:$('priceEntryStatus'),priceCsv:$('priceCsv'),priceCsvImport:$('priceCsvImport'),priceCsvStatus:$('priceCsvStatus'),confetti:$('confetti')};
 const ctx=el.wheel.getContext('2d');
 let user=null,householdId=null,games=[],eligible=[],plays=[],participants=[],passes=[],queue=[],current=null,rotation=0,spinning=false,snapshots=[];
 
@@ -393,7 +403,7 @@ function showGame(g){
 const expansionNames=Array.isArray(g.expansions)?g.expansions.map(e=>decodeEntities(typeof e==='string'?e:(e&&e.name)||'')).map(s=>String(s).trim()).filter(Boolean):[];
 el.expansionsNote.textContent=expansionNames.length?'Expansions you own: '+expansionNames.join(', '):'';
 el.expansionsNote.classList.toggle('hidden',!expansionNames.length);
- renderGamePlayHistory(g);renderLearningState(g);el.result.classList.remove('hidden');confetti();el.result.scrollIntoView({behavior:'smooth',block:'start'})
+ renderGamePlayHistory(g);renderGameCost(g);renderLearningState(g);el.result.classList.remove('hidden');confetti();el.result.scrollIntoView({behavior:'smooth',block:'start'})
  el.chosenPanel.classList.add('hidden');status(el.playStatus,'');el.play.textContent='✓ CHOOSE THIS GAME';el.play.disabled=false;
 }
 
@@ -422,7 +432,7 @@ function weightOf(g){const w=Number(g.weight);return g.weight!=null&&g.weight!==
 function weightLabel(g){const w=weightOf(g);if(w==null)return'No weight yet';const b=WEIGHT_BANDS.find(x=>x.id!=='all'&&x.id!=='none'&&x.test(w));return w.toFixed(2)+' · '+(b?b.label.split(' ')[0].replace('Medium-Light','Medium-Light').replace('Medium-Heavy','Medium-Heavy'):'')}
 function renderWeight(){if(!el.weightList)return;const owned=games.filter(g=>g.owned);el.weightBands.innerHTML=WEIGHT_BANDS.map(b=>{const n=owned.filter(g=>b.test(weightOf(g))).length;return `<button type="button" data-band="${b.id}" class="${weightBand===b.id?'primary':''}" onclick="setWeightBand('${b.id}')">${b.label} (${n})</button>`}).join('');const band=WEIGHT_BANDS.find(b=>b.id===weightBand)||WEIGHT_BANDS[0];const q=(el.weightSearch.value||'').toLowerCase();const list=owned.filter(g=>band.test(weightOf(g))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(weightOf(a)??99)-(weightOf(b)??99)||a.name.localeCompare(b.name));el.weightList.innerHTML=`<div class="small muted" style="margin-bottom:8px">${list.length} game${list.length===1?'':'s'}${list.length>200?' (showing first 200)':''}</div>`+list.slice(0,200).map(g=>`<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.min_players?g.min_players+'–'+g.max_players+' players • ':''}${g.max_play_time||'?'} min • ${g.num_plays||0} BGG plays</div></span><span class="badge">${weightLabel(g)}</span><button onclick="openGame('${g.id}')">Open</button></div>`).join('')}
 window.setWeightBand=id=>{weightBand=id;renderWeight()};
-  function renderCollection(){const q=el.collectionSearch.value.toLowerCase();const list=games.filter(g=>g.owned&&g.name.toLowerCase().includes(q)).slice(0,150);el.collectionList.innerHTML=list.map(g=>`<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.num_plays||0} BGG plays • ${g.max_play_time||'?'} min • Weight ${weightLabel(g)}</div> </span><button onclick="openGame('${g.id}')">Open</button></div>`).join('')}
+  function renderCollection(){const q=el.collectionSearch.value.toLowerCase();const list=games.filter(g=>g.owned&&g.name.toLowerCase().includes(q)).slice(0,150);el.collectionList.innerHTML=list.map(g=>`<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.num_plays||0} BGG plays • ${g.max_play_time||'?'} min • Weight ${weightLabel(g)}${costPerPlayLabel(g)}</div> </span><button onclick="openGame('${g.id}')">Open</button></div>`).join('')}
 window.openGame=id=>{const g=games.find(x=>String(x.id)===String(id));if(!g)return;current=g;showGame(g);document.querySelector('[data-tab="tonight"]').click()}
 let lastSyncResult='';function renderSyncStatus(){if(!el.lastSyncAt)return;const owned=games.filter(g=>g.owned);const base=owned.filter(g=>!String(g.item_type).includes('expansion'));const times=games.map(g=>g.detail_synced_at||g.updated_at).filter(Boolean).map(d=>new Date(d)).filter(d=>!isNaN(d));const last=times.length?new Date(Math.max(...times)):null;el.lastSyncAt.textContent=last?last.toLocaleString():'Not synced yet';el.syncOwnedCount.textContent=owned.length;el.syncBaseCount.textContent=base.length;el.lastSyncResult.textContent='Last sync result: '+(lastSyncResult||(last?('Last sync '+last.toLocaleString()+' — '+owned.length+' owned games loaded from the database.'):'Not synced yet'));const snapLast=snapshots.length?new Date(snapshots[snapshots.length-1].recorded_at):null;const syncLast=snapLast&&!isNaN(snapLast)?snapLast:last;const stale=!syncLast||(Date.now()-syncLast.getTime()>3*86400000);if(el.staleSyncWarning){el.staleSyncWarning.classList.toggle('hidden',!stale);if(stale)el.staleSyncWarning.textContent='Your collection data may be stale — the last good sync was '+(syncLast?syncLast.toLocaleString():'never')+'. Run Sync Now to refresh it.';}}function renderHealth(){const owned=games.filter(g=>g.owned),played=owned.filter(g=>Number(g.num_plays)>0||plays.some(p=>p.game_id===g.id)) ,recent=plays.filter(p=>Date.now()-new Date(p.played_at)<30*86400000).length;const playedP=owned.length?Math.round(played.length/owned.length*100):0 ;const health=Math.round(playedP*.8+Math.min(100,recent*5)*.2);el.healthScore.textContent=el.healthScoreMini.textContent=health+'%';el.playedPct.textContent=playedP+'%';el.recentPlays.textContent=recent; el.healthFill.style.width=health+'%';const unplayed=owned.length-played.length;el.healthWarnings.innerHTML=`<div class="reason">${unplayed} games have no recorded play.</div> <div class="reason">${owned.filter(g=>!g.max_play_time).length} games lack play-time data.</div>`;el.healthChallenge.innerHTML=unplayed?`<strong>Unplayed challenge:</strong><p class="muted" style="margin-top:8px">Play ${Math.min(5,unplayed)} unplayed games before your next collection purchase.</p>`:`<strong>Replay challenge:</strong><p class="muted" style="margin-top:8px">Revisit a favorite you have not logged recently.</p>`;const avg=owned.filter(g=>g.weight).reduce((a,g)=>a+Number(g.weight),0)/(owned.filter(g=>g.weight).length||1);el.statsDetail.innerHTML=`<div class="grid3"><div class="stat"><strong>${owned.length}</strong><span>Total owned</span></div><div class="stat"><strong>${avg.toFixed(2)}</strong><span>Average weight</span></div><div class="stat"><strong>${plays.length}</strong><span>App plays logged</span></div></div>`}
 function renderHistory(){const by=new Map(games.map(g=>[g.id,g.name]));el.playHistory.innerHTML=plays.length?plays.slice(0,100).map(p=>{const details=[p.player_count?`${p.player_count} players`:'',p.duration_minutes?`${p.duration_minutes} min`:'',p.rating?`${'★'.repeat(p.rating)}`:''].filter(Boolean).join(' • ');return `<div class="history-item"><span><strong>${esc(decodeEntities(by.get(p.game_id)||p.game_name||'Game'))}</strong>${details?`<div class="small muted">${details}</div>`:''}${p.winner_name?`<div class="small">🏆 Winner: ${esc(p.winner_name)}</div>`:''}${p.notes?`<div class="small">${esc(p.notes)}</div>`:''}</span><span>${new Date(p.played_at).toLocaleDateString()}</span></div>`}).join(''):'No plays logged.';el.passHistory.innerHTML=passes.length?passes.slice(0,100).map(p=>`<div class="history-item"><span>${esc(decodeEntities(by.get(p.game_id)||'Game'))}${p.snoozed_until?' · Snoozed until '+new Date(p.snoozed_until).toLocaleDateString():''}</span><span>${new Date(p.created_at).toLocaleDateString()}</span></div>`).join(''):'No passes yet.'}
@@ -439,7 +449,7 @@ function participantLine(p,parts){if(parts&&parts.length){const winners=new Set(
 function playMeta(p){const duration=p.duration_minutes??p.length??p.duration;return [p.location?`📍 ${esc(decodeEntities(p.location))}`:'',duration?`${esc(duration)} min`:'',p.player_count?`${esc(p.player_count)} players`:'',p.rating?'★'.repeat(Math.min(5,Math.max(0,Number(p.rating)||0))):''].filter(Boolean).join(' • ')}
 function playComments(p){const seen=new Set();return [p.comments,p.notes].map(x=>String(x||'').trim()).filter(x=>x&&!seen.has(x)&&seen.add(x)).map(x=>`<div class="small muted" style="margin-top:4px">${esc(decodeEntities(x)).replace(/\n/g,'<br>')}</div>`).join('')}
 function renderPlaysSyncHint(){if(!el.syncPlays)return;const hasBgg=plays.some(p=>p.source==='bgg');el.syncPlays.textContent=hasBgg?'Sync plays from BGG':'Import all plays from BGG';if(el.playsSyncHint)el.playsSyncHint.textContent=hasBgg?'Pulls in new BGG plays since the last sync.':'No BGG plays imported yet — the first sync backfills your full BGG play history.'}
-function renderPlays(){renderPlaysSyncHint();renderYearCard();renderChallenges();renderPlayerStats();if(!el.playsList)return;const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g])),byPlay=participantsByPlay();const sorted=[...plays].sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));const thisYear=String(new Date().getFullYear());el.playsTotalPlays.textContent=sorted.reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctGames.textContent=new Set(sorted.map(p=>p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).toLowerCase())).size;el.playsThisYear.textContent=sorted.filter(p=>playYear(p)===thisYear).reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctPlayers.textContent=new Set((participants||[]).map(x=>String(x.player_name||x.bgg_username||'').trim().toLowerCase()).filter(Boolean)).size;const years=[...new Set(sorted.map(playYear).filter(Boolean))].sort().reverse();const selectedYear=el.playsYear.value;el.playsYear.innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');el.playsYear.value=years.includes(selectedYear)?selectedYear:'';if(!sorted.length){el.playsList.innerHTML='<div class="notice">No plays yet. Sync your BGG plays in <strong>Settings</strong> with “Sync plays from BGG”, or log a completed play from the Tonight tab.</div>';return}const q=(el.playsSearch.value||'').trim().toLowerCase(),year=el.playsYear.value;const filtered=sorted.filter(p=>(!year||playYear(p)===year)&&(!q||playGameName(p,byId,byBgg).toLowerCase().includes(q)||String(p.winner_name||'').toLowerCase().includes(q)||(byPlay.get(String(p.id))||[]).some(x=>String(x.player_name||'').toLowerCase().includes(q)||String(x.bgg_username||'').toLowerCase().includes(q))));if(!filtered.length){el.playsList.innerHTML='<div class="muted">No plays match your search or year filter.</div>';return}el.playsList.innerHTML=`<div class="small muted">${filtered.length} play${filtered.length===1?'':'s'}${filtered.length>200?' — showing the most recent 200':''}</div>`+filtered.slice(0,200).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(playGameName(p,byId,byBgg))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span><span class="small muted">${esc(formatPlayDate(p))}</span></div>${meta?`<div class="small muted" style="margin-top:4px">${meta}</div>`:''}${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('')}
+function renderPlays(){renderPlaysSyncHint();renderYearCard();renderChallenges();renderPlayerStats();renderValue();if(!el.playsList)return;const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g])),byPlay=participantsByPlay();const sorted=[...plays].sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));const thisYear=String(new Date().getFullYear());el.playsTotalPlays.textContent=sorted.reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctGames.textContent=new Set(sorted.map(p=>p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+playGameName(p,byId,byBgg).toLowerCase())).size;el.playsThisYear.textContent=sorted.filter(p=>playYear(p)===thisYear).reduce((n,p)=>n+playQuantity(p),0);el.playsDistinctPlayers.textContent=new Set((participants||[]).map(x=>String(x.player_name||x.bgg_username||'').trim().toLowerCase()).filter(Boolean)).size;const years=[...new Set(sorted.map(playYear).filter(Boolean))].sort().reverse();const selectedYear=el.playsYear.value;el.playsYear.innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');el.playsYear.value=years.includes(selectedYear)?selectedYear:'';if(!sorted.length){el.playsList.innerHTML='<div class="notice">No plays yet. Sync your BGG plays in <strong>Settings</strong> with “Sync plays from BGG”, or log a completed play from the Tonight tab.</div>';return}const q=(el.playsSearch.value||'').trim().toLowerCase(),year=el.playsYear.value;const filtered=sorted.filter(p=>(!year||playYear(p)===year)&&(!q||playGameName(p,byId,byBgg).toLowerCase().includes(q)||String(p.winner_name||'').toLowerCase().includes(q)||(byPlay.get(String(p.id))||[]).some(x=>String(x.player_name||'').toLowerCase().includes(q)||String(x.bgg_username||'').toLowerCase().includes(q))));if(!filtered.length){el.playsList.innerHTML='<div class="muted">No plays match your search or year filter.</div>';return}el.playsList.innerHTML=`<div class="small muted">${filtered.length} play${filtered.length===1?'':'s'}${filtered.length>200?' — showing the most recent 200':''}</div>`+filtered.slice(0,200).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(playGameName(p,byId,byBgg))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span><span class="small muted">${esc(formatPlayDate(p))}</span></div>${meta?`<div class="small muted" style="margin-top:4px">${meta}</div>`:''}${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('')}
 function renderGamePlayHistory(g){if(!el.gamePlayHistory)return;const mine=plays.filter(p=>(p.game_id!=null&&String(p.game_id)===String(g.id))||(p.bgg_object_id!=null&&g.bgg_id!=null&&String(p.bgg_object_id)===String(g.bgg_id))).sort((a,b)=>String(b.played_at||'').localeCompare(String(a.played_at||'')));if(!mine.length){el.gamePlayHistory.classList.add('hidden');el.gamePlayHistory.innerHTML='';return}const byPlay=participantsByPlay(),total=mine.reduce((n,p)=>n+playQuantity(p),0);el.gamePlayHistory.innerHTML=`<h3>Play history</h3><div class="small muted">${total} play${total===1?'':'s'} · Last played ${esc(formatPlayDate(mine[0]))}</div>`+mine.slice(0,5).map(p=>{const qty=playQuantity(p),meta=playMeta(p),line=participantLine(p,byPlay.get(String(p.id)));return `<div class="play-item"><div class="row between"><span><strong>${esc(formatPlayDate(p))}</strong>${qty>1?` <span class="badge">×${qty}</span>`:''}</span>${meta?`<span class="small muted">${meta}</span>`:''}</div>${line?`<div class="small" style="margin-top:4px">${line}</div>`:''}${playComments(p)}</div>`}).join('');el.gamePlayHistory.classList.remove('hidden')}
 /* v10.19 Year Stats Card: derived entirely from logged plays. Sparse
    player/location data is shown only when present; duration is not
@@ -945,6 +955,210 @@ function renderPlayerStats(){
   el.playerStats.innerHTML=html;
 }
 /* end v10.21 Challenges + Player stats */
+/* v10.22 Cost-per-play + price entry. games.price_paid / acquired_at
+   landed in Phase 1; this adds entry UI + value stats. Play counts are
+   quantity-aware from logged plays, falling back to BGG num_plays when
+   that is higher (pre-logging-era plays). Duration/player counts are
+   sparse historically, so estimates are labelled with ~ / est. */
+const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+function fmtUsd(v){return v==null||!isFinite(v)?'—':usd.format(v)}
+function priceOf(g){const v=Number(g.price_paid);return g.price_paid!=null&&g.price_paid!==''&&isFinite(v)&&v>=0?v:null}
+function acquiredDate(g){
+  const raw=g.acquired_at||((g.comment||'').match(/Purchased (\d{4}-\d{2}-\d{2})/)||[])[1];
+  if(!raw)return null;
+  const m=String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const d=m?new Date(Number(m[1]),Number(m[2])-1,Number(m[3])):new Date(raw);
+  return isNaN(d)?null:d;
+}
+function isExpansionGame(g){return String(g.item_type||'').includes('expansion')}
+function playsForGame(g){
+  return plays.filter(p=>(p.game_id!=null&&String(p.game_id)===String(g.id))||
+    (p.bgg_object_id!=null&&g.bgg_id!=null&&String(p.bgg_object_id)===String(g.bgg_id)));
+}
+function estMinutesPerPlay(g){
+  const lo=Number(g.min_play_time),hi=Number(g.max_play_time),pt=Number(g.playing_time);
+  if(lo>0&&hi>0)return (lo+hi)/2;
+  if(hi>0)return hi;
+  if(pt>0)return pt;
+  if(lo>0)return lo;
+  return null;
+}
+function costStats(g,now){
+  now=now||new Date();
+  const mine=playsForGame(g);
+  const loggedPlays=mine.reduce((n,p)=>n+playQuantity(p),0);
+  const totalPlays=Math.max(loggedPlays,Number(g.num_plays)||0);
+  const price=priceOf(g);
+  const byPlay=participantsByPlay();
+  let knownMinutes=0,knownDurationPlays=0,playerPlays=0,knownPlayerPlays=0;
+  mine.forEach(p=>{
+    const qty=playQuantity(p),dur=Number(p.duration_minutes??p.length??p.duration);
+    if(dur>0){knownMinutes+=dur*qty;knownDurationPlays+=qty}
+    const parts=byPlay.get(String(p.id));
+    const pc=parts&&parts.length?parts.length:(Number(p.player_count)>0?Number(p.player_count):null);
+    if(pc){playerPlays+=pc*qty;knownPlayerPlays+=qty}
+  });
+  const estMin=estMinutesPerPlay(g);
+  let totalMinutes=null,hoursEstimated=false;
+  if(totalPlays>0){
+    if(knownDurationPlays>=totalPlays&&knownMinutes>0)totalMinutes=knownMinutes;
+    else if(estMin){totalMinutes=knownMinutes+Math.max(0,totalPlays-knownDurationPlays)*estMin;hoursEstimated=true}
+    else if(knownMinutes>0){totalMinutes=knownMinutes;hoursEstimated=true}
+  }
+  const acq=acquiredDate(g);
+  const daysOwned=acq?Math.max(0,Math.floor((now-acq)/86400000)):null;
+  return {
+    game:g,price,totalPlays,loggedPlays,
+    costPerPlay:price!=null&&totalPlays>0?price/totalPlays:null,
+    totalHours:totalMinutes?totalMinutes/60:null,hoursEstimated,
+    costPerHour:price!=null&&totalMinutes?price/(totalMinutes/60):null,
+    playerPlays:knownPlayerPlays>0?playerPlays:null,
+    costPerPlayerPlay:price!=null&&playerPlays>0?price/playerPlays:null,
+    daysOwned,acquired:acq,
+    playsPerYear:daysOwned!=null&&daysOwned>=30?totalPlays/(daysOwned/365.25):null,
+    lastPlayed:mine.length?mine.map(p=>String(p.played_at||'')).sort().pop():null,
+    sellCandidate:price!=null&&totalPlays<=1&&daysOwned!=null&&daysOwned>365
+  };
+}
+function costPerPlayLabel(g){
+  const s=costStats(g);
+  return s.costPerPlay!=null?` • ${fmtUsd(s.costPerPlay)}/play`:'';
+}
+function ownedBaseGames(){return games.filter(g=>g.owned&&!isExpansionGame(g))}
+function valueSummary(now){
+  const base=ownedBaseGames();
+  const stats=base.map(g=>costStats(g,now));
+  const priced=stats.filter(s=>s.price!=null);
+  const played=priced.filter(s=>s.totalPlays>0);
+  return {
+    baseCount:base.length,pricedCount:priced.length,
+    coverage:base.length?priced.length/base.length:0,
+    totalCost:priced.reduce((n,s)=>n+s.price,0),
+    best:[...played].sort((a,b)=>a.costPerPlay-b.costPerPlay).slice(0,8),
+    worst:[...played].sort((a,b)=>b.costPerPlay-a.costPerPlay).slice(0,8),
+    dust:priced.filter(s=>s.totalPlays<=1).sort((a,b)=>b.price-a.price).slice(0,8),
+    sellCandidates:stats.filter(s=>s.sellCandidate).sort((a,b)=>b.price-a.price)
+  };
+}
+function valueRow(s,metric){
+  const name=esc(decodeEntities(s.game.name));
+  return `<div class="cost-row"><span><strong style="cursor:pointer" onclick="openGame('${s.game.id}')">${name}</strong><div class="small muted">${fmtUsd(s.price)} · ${s.totalPlays} play${s.totalPlays===1?'':'s'}${s.daysOwned!=null?` · owned ${s.daysOwned>=365?(s.daysOwned/365.25).toFixed(1)+' yrs':s.daysOwned+' days'}`:''}${s.sellCandidate?' · 🏷️ sell candidate':''}</div></span><span class="badge">${metric}</span></div>`;
+}
+function renderValue(){
+  if(!el.valueStats)return;
+  const v=valueSummary();
+  if(!v.baseCount){el.valueStats.innerHTML='<div class="muted">No owned base games loaded yet.</div>';renderPriceEntry();return}
+  let html=`<div class="grid4 plays-stats">
+    <div class="stat"><strong>${fmtUsd(v.totalCost)}</strong><span>Priced collection cost</span></div>
+    <div class="stat"><strong>${v.pricedCount}/${v.baseCount}</strong><span>Games priced (${Math.round(v.coverage*100)}%)</span></div>
+    <div class="stat"><strong>${v.sellCandidates.length}</strong><span>Sell candidates</span></div>
+    <div class="stat"><strong>${v.best.length?fmtUsd(v.best[0].costPerPlay):'—'}</strong><span>Best cost / play</span></div></div>`;
+  if(!v.pricedCount){
+    html+='<div class="notice" style="margin-top:12px">No prices yet — add a few below and the leaderboards light up. Start with your most-played and your priciest shelf-sitters.</div>';
+  }else{
+    if(v.best.length)html+='<h3 style="margin-top:16px">🏆 Best value (lowest cost per play)</h3>'+v.best.map(s=>valueRow(s,fmtUsd(s.costPerPlay)+'/play')).join('');
+    if(v.worst.length)html+='<h3 style="margin-top:16px">💸 Worst value (highest cost per play)</h3>'+v.worst.map(s=>valueRow(s,fmtUsd(s.costPerPlay)+'/play')).join('');
+    if(v.dust.length)html+='<h3 style="margin-top:16px">🕸️ Dust collectors (priced, 0–1 plays)</h3>'+v.dust.map(s=>valueRow(s,fmtUsd(s.price))).join('');
+    if(v.sellCandidates.length)html+='<h3 style="margin-top:16px">🏷️ Sell candidates (priced, ≤1 play, owned &gt;1 year)</h3>'+v.sellCandidates.map(s=>valueRow(s,fmtUsd(s.price))).join('');
+  }
+  el.valueStats.innerHTML=html;
+  renderPriceEntry();
+}
+function renderPriceEntry(){
+  if(!el.priceEntryList)return;
+  const q=(el.priceSearch?.value||'').trim().toLowerCase();
+  const missing=ownedBaseGames().filter(g=>priceOf(g)==null&&(!q||g.name.toLowerCase().includes(q)))
+    .sort((a,b)=>(Number(b.num_plays)||0)-(Number(a.num_plays)||0)||a.name.localeCompare(b.name));
+  if(!missing.length){el.priceEntryList.innerHTML='<div class="muted small">🎉 Every owned base game has a price'+(q?' matching that filter':'')+'.</div>';return}
+  el.priceEntryList.innerHTML=`<div class="small muted">${missing.length} missing a price${missing.length>30?' — showing 30, filter to find more':''} (most-played first)</div>`+
+    missing.slice(0,30).map(g=>`<div class="price-entry-row"><span><strong>${esc(decodeEntities(g.name))}</strong><div class="small muted">${Number(g.num_plays)||0} BGG plays${acquiredDate(g)?' · acquired '+acquiredDate(g).toLocaleDateString():''}</div></span><input id="price-input-${g.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$ paid" aria-label="Price paid for ${esc(decodeEntities(g.name))}"><button onclick="savePrice('${g.id}')">Save</button></div>`).join('');
+}
+async function updateGamePrice(g,price,acquired){
+  const payload={price_paid:price};
+  if(acquired!==undefined)payload.acquired_at=acquired;
+  const {error}=await sb.from('games').update(payload).eq('household_id',householdId).eq('id',g.id);
+  if(error)throw error;
+  g.price_paid=price;
+  if(acquired!==undefined)g.acquired_at=acquired;
+}
+function parsePriceInput(raw){
+  const t=String(raw??'').trim().replace(/^\$/,'').replace(/,/g,'');
+  if(t==='')return null;
+  const v=Number(t);
+  return isFinite(v)&&v>=0?Math.round(v*100)/100:undefined;
+}
+window.savePrice=async id=>{
+  const g=games.find(x=>String(x.id)===String(id));if(!g)return;
+  const input=$('price-input-'+id);
+  const price=parsePriceInput(input?.value);
+  if(price===undefined||price===null)return status(el.priceEntryStatus,'Enter a price like 45 or 39.99.','error');
+  try{
+    await updateGamePrice(g,price);
+    status(el.priceEntryStatus,`Saved ${fmtUsd(price)} for ${decodeEntities(g.name)}. ${missingPriceCount()} still missing a price.`,'ok');
+    renderValue();renderCollection();
+    if(current&&String(current.id)===String(g.id))renderGameCost(g);
+  }catch(e){status(el.priceEntryStatus,`Could not save price: ${e.message||e}`,'error')}
+};
+function missingPriceCount(){return ownedBaseGames().filter(g=>priceOf(g)==null).length}
+function normalizeGameName(n){return decodeEntities(String(n||'')).trim().toLowerCase().replace(/\s+/g,' ')}
+async function importPriceCsv(){
+  const text=(el.priceCsv?.value||'').trim();
+  if(!text)return status(el.priceCsvStatus,'Paste CSV lines first: name,price','error');
+  const byName=new Map();
+  games.forEach(g=>{const k=normalizeGameName(g.name);if(!byName.has(k))byName.set(k,[]);byName.get(k).push(g)});
+  let saved=0;const skipped=[];
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  for(const line of lines){
+    if(/^name\s*,/i.test(line))continue;
+    const parts=line.split(',').map(x=>x.trim());
+    if(parts.length<2){skipped.push(line);continue}
+    const acquired=/^\d{4}-\d{2}-\d{2}$/.test(parts[parts.length-1])?parts.pop():undefined;
+    const price=parsePriceInput(parts.pop());
+    const name=parts.join(', ');
+    const matches=byName.get(normalizeGameName(name))||[];
+    if(price===undefined||price===null||matches.length!==1){skipped.push(line+(matches.length>1?' (ambiguous)':matches.length===0?' (no match)':''));continue}
+    try{await updateGamePrice(matches[0],price,acquired);saved++}
+    catch(e){skipped.push(line+' ('+(e.message||e)+')')}
+  }
+  status(el.priceCsvStatus,`Imported ${saved} price${saved===1?'':'s'}${skipped.length?`; skipped ${skipped.length}: ${skipped.slice(0,5).join(' · ')}${skipped.length>5?' …':''}`:''}. ${missingPriceCount()} still missing.`,saved?'ok':'error');
+  if(saved){el.priceCsv.value='';renderValue();renderCollection();if(current)renderGameCost(current)}
+}
+function renderGameCost(g){
+  if(!el.gameCostCard)return;
+  const s=costStats(g);
+  const acqVal=s.acquired?s.acquired.toISOString().slice(0,10):'';
+  const tiles=[
+    [s.price!=null?fmtUsd(s.price):'Not set','Price paid'],
+    [s.costPerPlay!=null?fmtUsd(s.costPerPlay):(s.price!=null?'No plays yet':'—'),'Cost / play'],
+    [s.costPerHour!=null?(s.hoursEstimated?'~':'')+fmtUsd(s.costPerHour):'—','Cost / hour'+(s.hoursEstimated?' (est.)':'')],
+    [s.costPerPlayerPlay!=null?fmtUsd(s.costPerPlayerPlay):'—','Cost / player-play'],
+    [String(s.totalPlays),'Total plays'],
+    [s.playsPerYear!=null?s.playsPerYear.toFixed(1):'—','Plays / year owned']
+  ];
+  el.gameCostCard.innerHTML=`<h3>Cost &amp; value${s.sellCandidate?' · 🏷️ sell candidate':''}</h3>
+  <div class="cost-grid">${tiles.map(t=>`<div class="stat"><strong>${t[0]}</strong><span>${t[1]}</span></div>`).join('')}</div>
+  <div class="small muted">${s.daysOwned!=null?`Owned ${s.daysOwned} days (since ${s.acquired.toLocaleDateString()}). `:''}${s.totalHours!=null?`${s.hoursEstimated?'~':''}${s.totalHours.toFixed(1)} hours at the table${s.hoursEstimated?' (estimated from box play time where duration was not logged)':''}. `:''}${s.price==null?'Add what you paid to unlock cost-per-play.':''}</div>
+  <div class="grid3" style="margin-top:12px">
+    <label class="field"><span>Price paid ($)</span><input id="gamePriceInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 45" value="${s.price!=null?s.price:''}"></label>
+    <label class="field"><span>Acquired</span><input id="gameAcquiredInput" type="date" value="${acqVal}"></label>
+    <button id="gamePriceSave" class="primary" style="align-self:end">Save price</button>
+  </div><div id="gamePriceStatus" class="status"></div>`;
+  el.gameCostCard.classList.remove('hidden');
+  const btn=$('gamePriceSave');
+  if(btn)btn.onclick=async()=>{
+    const price=parsePriceInput($('gamePriceInput')?.value);
+    if(price===undefined)return status($('gamePriceStatus'),'Enter a price like 45 or 39.99 (blank clears it).','error');
+    const acq=$('gameAcquiredInput')?.value||null;
+    btn.disabled=true;
+    try{
+      await updateGamePrice(g,price,acq);
+      renderGameCost(g);renderValue();renderCollection();
+      status($('gamePriceStatus'),price!=null?`Saved — ${fmtUsd(price)}${s.totalPlays?`, ${fmtUsd(price/Math.max(1,s.totalPlays))} per play`:''}.`:'Price cleared.','ok');
+    }catch(e){status($('gamePriceStatus'),`Could not save: ${e.message||e}`,'error')}
+    finally{btn.disabled=false}
+  };
+}
+/* end v10.22 Cost-per-play */
 async function syncPlaysFromBgg(){const username=el.bggUsername.value.trim();if(!username)return status(el.playsSyncStatus,'Enter your BGG username above first.','error');const mode=plays.some(p=>p.source==='bgg')?'incremental':'backfill';el.syncPlays.disabled=true;status(el.playsSyncStatus,mode==='backfill'?'Importing your full BGG play history. BGG may take a short time to prepare it…':'Syncing new plays from BGG…');try{const {data,error}=await sb.functions.invoke('sync-bgg-plays',{body:{username,householdId,mode}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadAll();const counts=data&&typeof data==='object'?[['playsUpserted','plays synced'],['participants','participants'],['skipped','skipped'],['unmatchedGames','unmatched games'],['totalReported','reported by BGG']].filter(([k])=>data[k]!=null).map(([k,label])=>`${data[k]} ${label}`):[];status(el.playsSyncStatus,`Plays sync ${data?.complete===false?'partially complete — more pages remain, tap Sync plays from BGG again to continue':'complete'} (${data?.mode||mode})${counts.length?': '+counts.join(', '):''}. ${plays.length} plays now in the app — see the Plays tab.`,'ok')}catch(error){try{await loadAll()}catch(e){}const message=error?.message||String(error);if(/fetch|network|timeout|timed out|abort|load failed/i.test(message))status(el.playsSyncStatus,'Sync response was not received, but the sync may have completed on the server — data reloaded. Check the Plays tab; tap Sync plays from BGG again if plays are missing.','ok');else status(el.playsSyncStatus,`Plays sync failed: ${message} Data was reloaded — check the Plays tab in case some plays arrived.`,'error')}finally{el.syncPlays.disabled=false;renderPlays()}}
 
 function devPrint(label,payload){
@@ -1006,6 +1220,8 @@ el.reloadDb.onclick=loadAll;el.syncNow.onclick=()=>el.syncBgg.click();el.syncBgg
 };
 el.syncPlays.onclick=syncPlaysFromBgg;
 if(el.createChallenge)el.createChallenge.onclick=createChallenge;
+if(el.priceSearch)el.priceSearch.oninput=renderPriceEntry;
+if(el.priceCsvImport)el.priceCsvImport.onclick=importPriceCsv;
 el.testBggArt.onclick=testBggArtwork;
 el.refreshSelectedArt.onclick=refreshSelectedArtwork;
 el.testCollectionSync.onclick=testCollectionSync;
