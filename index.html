@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.22</title>
+<title>The Howling Meeple Companion v10.23</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -121,6 +121,27 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 .year-card-controls{display:grid;grid-template-columns:180px 1fr 1fr;gap:10px;margin:14px 0}.year-card-preview{display:block;width:min(100%,540px);height:auto;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:#08101f;box-shadow:0 18px 44px rgba(0,0,0,.35)}@media(max-width:720px){.year-card-controls{grid-template-columns:1fr}}
 .cost-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.cost-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}.cost-row:last-child{border-bottom:0}.price-entry-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}@media(max-width:720px){.cost-grid{grid-template-columns:1fr 1fr}.price-entry-row{grid-template-columns:1fr 90px auto}}
 .plays-filters{display:grid;grid-template-columns:1fr 180px;gap:10px;margin:14px 0}.play-item{padding:12px 0;border-bottom:1px solid var(--line)}.play-item:last-child{border-bottom:0}@media(max-width:720px){.plays-filters{grid-template-columns:1fr}.grid4.plays-stats{grid-template-columns:1fr 1fr}}
+.timer-display{font-size:clamp(3.6rem,14vw,6rem);font-weight:900;text-align:center;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:10px 0}
+.timer-sub{text-align:center;color:var(--muted);font-weight:750;margin-bottom:12px}
+.timer-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.timer-presets button{min-height:52px;padding:10px 4px}
+.timer-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.timer-controls button{min-height:64px;font-size:1.12rem}
+.timer-controls.two{grid-template-columns:1fr 1fr}
+.timer-custom{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:12px}
+.timer-custom button{min-height:50px}
+.timer-big{width:100%;min-height:84px;font-size:1.45rem;margin-top:12px}
+.turn-player{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:15px;margin-top:8px;background:#0d1728}
+.turn-player.active{border-color:#f08aa4;background:linear-gradient(135deg,rgba(240,138,164,.16),rgba(13,23,40,.95));box-shadow:0 0 0 1px #f08aa4 inset}
+.turn-player .tp-name{font-weight:900;font-size:1.15rem}
+.turn-player .tp-time{font-size:1.35rem;font-weight:900;font-variant-numeric:tabular-nums}
+.turn-player .tp-meta{color:var(--muted);font-size:.82rem}
+.turn-add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.turn-add button{min-height:50px}
+@keyframes timerFlash{0%,100%{background:rgba(19,29,50,.96)}50%{background:#7f1d1d}}
+.timer-finished{animation:timerFlash .55s ease-in-out 8;border-color:#ef4444!important}
+.timer-finished .timer-display{color:#fca5a5}
+@media(max-width:720px){.timer-presets{grid-template-columns:repeat(4,1fr)}.timer-controls button,.timer-presets button,.timer-custom button,.turn-add button{width:auto}.timer-custom{grid-template-columns:1fr 1fr}.timer-custom button{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -138,6 +159,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <button class="tab" data-tab="health">Collection Health</button>
 <button class="tab" data-tab="history">History</button>
 <button class="tab" data-tab="plays">Plays</button>
+<button class="tab" data-tab="timer">Timer</button>
 <button class="tab" data-tab="settings">Settings</button>
 </div>
 
@@ -329,6 +351,64 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </div>
 </section>
 
+<section id="tab-timer" class="tab-panel hidden">
+<div class="card" id="tmCdCard"><h2>⏱ Countdown</h2>
+<div class="timer-display" id="tmCdDisplay">1:00</div>
+<div class="timer-sub" id="tmCdStatus">Pick a preset or set your own.</div>
+<div class="timer-presets">
+<button type="button" data-cd-preset="30">30s</button>
+<button type="button" data-cd-preset="60">1m</button>
+<button type="button" data-cd-preset="120">2m</button>
+<button type="button" data-cd-preset="300">5m</button>
+<button type="button" data-cd-preset="600">10m</button>
+<button type="button" data-cd-preset="1800">30m</button>
+<button type="button" data-cd-preset="3600">60m</button>
+<button type="button" id="tmCdPlus">+1 min</button>
+</div>
+<div class="timer-custom">
+<label class="field"><span>Minutes</span><input id="tmCdMin" type="number" min="0" max="999" inputmode="numeric" placeholder="2"></label>
+<label class="field"><span>Seconds</span><input id="tmCdSec" type="number" min="0" max="59" inputmode="numeric" placeholder="30"></label>
+<button type="button" id="tmCdSet">Set</button>
+</div>
+<div class="timer-controls two">
+<button type="button" id="tmCdStart" class="play">▶ Start</button>
+<button type="button" id="tmCdReset">↺ Reset</button>
+</div>
+</div>
+
+<div class="card"><h2>🔁 Turn Timer</h2>
+<div class="timer-sub" id="tmTurnStatus">Add players, tap Start, then pass the turn as you play.</div>
+<div class="timer-display" id="tmTurnDisplay" style="font-size:clamp(2.6rem,10vw,4.2rem)">0:00</div>
+<div class="timer-sub" id="tmTurnCurrent">Seth to move</div>
+<button type="button" id="tmTurnPass" class="primary timer-big">Pass turn ➜</button>
+<div class="timer-controls">
+<button type="button" id="tmTurnStart" class="play">▶ Start</button>
+<button type="button" id="tmTurnReset">↺ Reset</button>
+<button type="button" id="tmTurnUse">Use duration for play log</button>
+</div>
+<div id="tmTurnPlayers"></div>
+<div class="turn-add">
+<input id="tmTurnAddName" placeholder="Add player name" autocomplete="off">
+<button type="button" id="tmTurnAdd">Add player</button>
+</div>
+<div class="grid3" style="margin-top:14px">
+<div class="stat"><strong id="tmTurnSession">0:00</strong><span>Session time</span></div>
+<div class="stat"><strong id="tmTurnCount">0</strong><span>Total turns</span></div>
+<div class="stat"><strong id="tmTurnAvg">—</strong><span>Average turn</span></div>
+</div>
+</div>
+
+<div class="card"><h2>⏲ Session Stopwatch</h2>
+<div class="timer-display" id="tmSwDisplay">0:00</div>
+<div class="timer-sub" id="tmSwStatus">Time the whole game, then drop it into the play log.</div>
+<div class="timer-controls">
+<button type="button" id="tmSwStart" class="play">▶ Start</button>
+<button type="button" id="tmSwReset">↺ Reset</button>
+<button type="button" id="tmSwUse">Use duration for play log</button>
+</div>
+</div>
+</section>
+
 <section id="tab-settings" class="tab-panel hidden">
 <div class="card"><h2>Collection sync</h2><div class="grid2"><label class="field"><span>BGG username</span><input id="bggUsername"></label><button id="syncBgg" class="primary" style="align-self:end">Sync with BGG</button></div><div id="syncStatusDisplay" class="grid3" style="margin-top:12px"><div class="stat"><strong id="lastSyncAt" style="font-size:1rem">Not synced yet</strong><span>Last sync</span></div><div class="stat"><strong id="syncOwnedCount">—</strong><span>Owned games</span></div><div class="stat"><strong id="syncBaseCount">—</strong><span>Owned base games</span></div></div><div id="staleSyncWarning" class="notice hidden"></div><div class="row" style="margin-top:12px"><button id="syncNow">Sync Now</button><span id="lastSyncResult" class="muted">Last sync result: Not synced yet</span></div><div class="row" style="margin-top:12px"><label class="file-label" for="csv">Import BGG CSV</label><input id="csv" type="file" accept=".csv,text/csv"><button id="reloadDb">Reload Database</button></div><div id="syncStatus" class="status"></div><div id="syncSummary" class="grid4 hidden" style="margin-top:14px"><div class="stat"><strong id="syncTotal">—</strong><span>Owned synced</span></div><div class="stat"><strong id="syncNew">—</strong><span>New games</span></div><div class="stat"><strong id="syncArt">—</strong><span>Artwork added</span></div><div class="stat"><strong id="syncRemaining">—</strong><span>Details remaining</span></div></div></div>
 <div class="card"><h2>BGG plays sync</h2><p class="muted small">Import your logged BoardGameGeek plays — dates, players, scores, locations and comments — into the Plays tab.</p><div class="row" style="margin-top:12px"><button id="syncPlays" class="primary">Sync plays from BGG</button><span id="playsSyncHint" class="muted small"></span></div><div id="playsSyncStatus" class="status"></div></div>
@@ -418,7 +498,7 @@ async function fetchMissingArt(g){
  
  
  
-async function chooseCurrentGame(){if(!current)return;el.play.disabled=true;status(el.playStatus,'Saving your choice…');const {error}=await sb.from('game_decisions').insert({household_id:householdId,user_id:user.id,game_id:current.id,decision:'play',player_count:num(el.players.value),available_minutes:num(el.time.value)});if(error){el.play.disabled=false;return status(el.playStatus,`Could not save your choice: ${error.message}`,'error')}el.chosenTitle.textContent=`${decodeEntities(current.name)} is tonight's game`;el.completedPlayers.value=num(el.players.value)||'';el.completedDuration.value='';el.completedDate.value=new Date().toISOString().slice(0,10);el.completedRating.value='';el.completedNotes.value='';selectedWinner=null;if(el.winnerOther)el.winnerOther.value='';document.querySelectorAll('.winner-chip').forEach(b=>b.classList.remove('selected'));el.chosenPanel.classList.remove('hidden');el.play.textContent='✓ GAME CHOSEN';status(el.playStatus,'Choice saved. Log the play after you finish.','ok');el.chosenPanel.scrollIntoView({behavior:'smooth',block:'center'})}
+async function chooseCurrentGame(){if(!current)return;el.play.disabled=true;status(el.playStatus,'Saving your choice…');const {error}=await sb.from('game_decisions').insert({household_id:householdId,user_id:user.id,game_id:current.id,decision:'play',player_count:num(el.players.value),available_minutes:num(el.time.value)});if(error){el.play.disabled=false;return status(el.playStatus,`Could not save your choice: ${error.message}`,'error')}el.chosenTitle.textContent=`${decodeEntities(current.name)} is tonight's game`;el.completedPlayers.value=num(el.players.value)||'';el.completedDuration.value=window.__hmTimerMinutes||'';el.completedDate.value=new Date().toISOString().slice(0,10);el.completedRating.value='';el.completedNotes.value='';selectedWinner=null;if(el.winnerOther)el.winnerOther.value='';document.querySelectorAll('.winner-chip').forEach(b=>b.classList.remove('selected'));el.chosenPanel.classList.remove('hidden');el.play.textContent='✓ GAME CHOSEN';status(el.playStatus,'Choice saved. Log the play after you finish.','ok');el.chosenPanel.scrollIntoView({behavior:'smooth',block:'center'})}
 let selectedWinner=null;function pickWinner(name,btn){selectedWinner=selectedWinner===name?null:name;document.querySelectorAll('.winner-chip').forEach(b=>b.classList.toggle('selected',b.dataset.winner===selectedWinner));if(selectedWinner&&el.winnerOther)el.winnerOther.value=''}function clearWinnerChips(){selectedWinner=null;document.querySelectorAll('.winner-chip').forEach(b=>b.classList.remove('selected'))}function getWinnerName(){const other=el.winnerOther?el.winnerOther.value.trim():'';return other||selectedWinner||null}async function logIt(){if(!current)return;if(el.logItBtn)el.logItBtn.disabled=true;el.completedPlayers.value=num(el.players.value)||'';const playMins=current.max_play_time||current.min_play_time||current.playing_time||null;const mins=playMins?parseInt(playMins,10):null;if(mins)el.completedDuration.value=mins;el.completedDate.value=new Date().toISOString().slice(0,10);el.completedRating.value='';el.completedNotes.value='';if(!mins){status(el.playStatus,'This game has no playing time listed — enter the minutes played, then tap Save Completed Play.','error');if(el.logItBtn)el.logItBtn.disabled=false;return}await logPlay();if(el.logItBtn)el.logItBtn.disabled=false}
 async function logPlay(){if(!current)return;const playerCount=num(el.completedPlayers.value),duration=num(el.completedDuration.value),date=el.completedDate.value,rating=num(el.completedRating.value),notes=el.completedNotes.value.trim();if(!playerCount)return status(el.playStatus,'Enter the number of players.','error');if(!duration)return status(el.playStatus,'Enter the actual number of minutes played.','error');if(!date)return status(el.playStatus,'Choose the date played.','error');el.logCompletedPlay.disabled=true;status(el.playStatus,'Saving completed play…');const playedAt=new Date(date+'T12:00:00').toISOString();const playRow={household_id:householdId,game_id:current.id,logged_by:user.id,player_count:playerCount,duration_minutes:duration,rating,notes:notes||null,played_at:playedAt,winner_name:getWinnerName()};let {error}=await sb.from('game_plays').insert({...playRow,source:'manual',game_name:current.name,quantity:1});if(error)({error}=await sb.from('game_plays').insert(playRow));if(error){el.logCompletedPlay.disabled=false;return status(el.playStatus,`Could not save the play: ${error.message}`,'error')}await sb.from('game_night_queue').delete().eq('household_id',householdId).eq('game_id',current.id);await loadAll();el.result.classList.add('hidden');el.logCompletedPlay.disabled=false}
 function nextTuesday(){const d=new Date();d.setHours(0,0,0,0);let add=(2-d.getDay()+7)%7;if(add===0)add=7;d.setDate(d.getDate()+add);return d;}async function passGame(snooze){if(!current)return;const row={household_id:householdId,user_id:user.id,game_id:current.id,decision:'pass',player_count:num(el.players.value),available_minutes:num(el.time.value)};if(snooze)row.snoozed_until=nextTuesday().toISOString();const {error}=await sb.from('game_decisions').insert(row);if(error)return alert(`Could not save this decision: ${error.message}`);await loadAll();el.result.classList.add('hidden')}
@@ -1194,6 +1274,107 @@ async function clearAppCache(){
 }
 function confetti(){el.confetti.innerHTML='';el.confetti.classList.remove('hidden');for(let i=0;i<55;i++){const p=document.createElement('i');p.className='piece';p.style.left=Math.random()*100+'vw';p.style.background=['#f43f5e','#f59e0b','#22c55e','#38bdf8','#a78bfa'][i%5];p.style.setProperty('--drift',(Math.random()*240-120)+'px');el.confetti.appendChild(p)}setTimeout(()=>el.confetti.classList.add('hidden'),2200)}
 let settingsTimer;function scheduleSettingsSave(){applyFilters();clearTimeout(settingsTimer);settingsTimer=setTimeout(saveTonightSettings,500)}const GAME_NIGHT_PRESETS={tuesday:{players:4,minutes:120},mia:{players:2,minutes:60},family:{players:4,minutes:45},big:{players:7,minutes:90}};function highlightGameNightPreset(){const pc=Number(el.players.value),am=Number(el.time.value);document.querySelectorAll('[data-preset]').forEach(b=>{const p=GAME_NIGHT_PRESETS[b.dataset.preset];b.classList.toggle('selected',!!p&&p.players===pc&&p.minutes===am);});}function applyGameNightPreset(name){const p=GAME_NIGHT_PRESETS[name];if(!p)return;el.players.value=p.players;el.time.value=String(p.minutes);scheduleSettingsSave();highlightGameNightPreset();}document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>applyGameNightPreset(b.dataset.preset)));
+
+/* ===== Game timer (v10.23): countdown, turn timer, session stopwatch =====
+   State persists in localStorage as timestamps, so a reload (or the phone
+   sleeping) keeps running timers honest instead of freezing them. */
+/* TIMER-CORE-START */
+function tmDefaultState(){return{v:1,
+  cd:{durationMs:60000,remainingMs:60000,running:false,endsAt:null,finished:false},
+  sw:{elapsedMs:0,running:false,startedAt:null},
+  turn:{players:[{name:'Seth',totalMs:0,turns:0},{name:'Mia',totalMs:0,turns:0}],current:0,running:false,turnStartedAt:null,turnElapsedMs:0,fresh:true}}}
+function tmFmt(ms){let s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;const p=n=>String(n).padStart(2,'0');return h>0?h+':'+p(m)+':'+p(ss):m+':'+p(ss)}
+function tmFmtCeil(ms){return tmFmt(Math.max(0,Math.ceil(ms/1000)*1000))}
+function tmCdSet(s,ms){s.cd.durationMs=Math.max(0,ms);s.cd.remainingMs=s.cd.durationMs;s.cd.running=false;s.cd.endsAt=null;s.cd.finished=false;return s}
+function tmCdRemaining(s,now){return s.cd.running&&s.cd.endsAt!=null?Math.max(0,s.cd.endsAt-now):Math.max(0,s.cd.remainingMs)}
+function tmCdStart(s,now){if(s.cd.remainingMs<=0)s.cd.remainingMs=s.cd.durationMs;if(s.cd.remainingMs<=0)return s;s.cd.endsAt=now+s.cd.remainingMs;s.cd.running=true;s.cd.finished=false;return s}
+function tmCdPause(s,now){if(s.cd.running)s.cd.remainingMs=tmCdRemaining(s,now);s.cd.running=false;s.cd.endsAt=null;return s}
+function tmCdReset(s){s.cd.remainingMs=s.cd.durationMs;s.cd.running=false;s.cd.endsAt=null;s.cd.finished=false;return s}
+function tmCdAdd(s,ms,now){if(s.cd.finished){s.cd.finished=false;s.cd.remainingMs=ms;s.cd.durationMs=Math.max(s.cd.durationMs,ms)}else if(s.cd.running&&s.cd.endsAt!=null){s.cd.endsAt+=ms;s.cd.durationMs+=ms}else{s.cd.remainingMs+=ms;s.cd.durationMs+=ms}return s}
+function tmCdTick(s,now){if(s.cd.running&&s.cd.endsAt!=null&&now>=s.cd.endsAt){s.cd.running=false;s.cd.endsAt=null;s.cd.remainingMs=0;s.cd.finished=true;return true}return false}
+function tmSwElapsed(s,now){return Math.max(0,s.sw.elapsedMs+(s.sw.running&&s.sw.startedAt!=null?now-s.sw.startedAt:0))}
+function tmSwStart(s,now){if(!s.sw.running){s.sw.startedAt=now;s.sw.running=true}return s}
+function tmSwPause(s,now){s.sw.elapsedMs=tmSwElapsed(s,now);s.sw.running=false;s.sw.startedAt=null;return s}
+function tmSwReset(s){s.sw.elapsedMs=0;s.sw.running=false;s.sw.startedAt=null;return s}
+function tmTurnLiveMs(s,now){return Math.max(0,(s.turn.turnElapsedMs||0)+(s.turn.running&&s.turn.turnStartedAt!=null?now-s.turn.turnStartedAt:0))}
+function tmTurnStart(s,now){const t=s.turn;if(t.running||!t.players.length)return s;if(t.fresh){t.players[t.current].turns++;t.fresh=false}t.turnStartedAt=now;t.running=true;return s}
+function tmTurnPause(s,now){const t=s.turn;if(t.running)t.turnElapsedMs=tmTurnLiveMs(s,now);t.running=false;t.turnStartedAt=null;return s}
+function tmTurnPass(s,now){const t=s.turn;if(!t.players.length)return s;const started=t.players.some(p=>p.turns>0);if(!started)return s;t.players[t.current].totalMs+=tmTurnLiveMs(s,now);t.turnElapsedMs=0;t.current=(t.current+1)%t.players.length;t.fresh=true;if(t.running){t.players[t.current].turns++;t.fresh=false;t.turnStartedAt=now}return s}
+function tmTurnReset(s){const t=s.turn;t.players.forEach(p=>{p.totalMs=0;p.turns=0});t.current=0;t.running=false;t.turnStartedAt=null;t.turnElapsedMs=0;t.fresh=true;return s}
+function tmTurnTotals(s,now){const t=s.turn;const totals=t.players.map((p,i)=>p.totalMs+(i===t.current?tmTurnLiveMs(s,now):0));const session=totals.reduce((a,b)=>a+b,0);const turns=t.players.reduce((a,p)=>a+p.turns,0);return{totals,session,turns,avgTurn:turns>0?session/turns:null}}
+function tmTurnAddPlayer(s,name){const n=String(name||'').trim().slice(0,24);if(!n||s.turn.players.length>=12)return false;if(s.turn.players.some(p=>p.name.toLowerCase()===n.toLowerCase()))return false;s.turn.players.push({name:n,totalMs:0,turns:0});return true}
+function tmTurnRemovePlayer(s,i){const t=s.turn;if(t.running||t.players.length<=1||i<0||i>=t.players.length)return false;t.players.splice(i,1);if(t.current>=t.players.length)t.current=0;else if(i<t.current)t.current--;t.turnElapsedMs=0;t.fresh=true;return true}
+function tmSanitizeState(raw){const d=tmDefaultState();if(!raw||typeof raw!=='object')return d;try{
+  if(raw.cd){d.cd.durationMs=Math.max(0,Number(raw.cd.durationMs)||60000);d.cd.remainingMs=Math.max(0,Number(raw.cd.remainingMs)||0);d.cd.running=!!raw.cd.running;d.cd.endsAt=raw.cd.endsAt!=null?Number(raw.cd.endsAt):null;d.cd.finished=!!raw.cd.finished;if(d.cd.running&&d.cd.endsAt==null)d.cd.running=false}
+  if(raw.sw){d.sw.elapsedMs=Math.max(0,Number(raw.sw.elapsedMs)||0);d.sw.running=!!raw.sw.running;d.sw.startedAt=raw.sw.startedAt!=null?Number(raw.sw.startedAt):null;if(d.sw.running&&d.sw.startedAt==null)d.sw.running=false}
+  if(raw.turn&&Array.isArray(raw.turn.players)&&raw.turn.players.length){d.turn.players=raw.turn.players.slice(0,12).map(p=>({name:String(p.name||'Player').slice(0,24),totalMs:Math.max(0,Number(p.totalMs)||0),turns:Math.max(0,Number(p.turns)||0)}));d.turn.current=Math.min(Math.max(0,Number(raw.turn.current)||0),d.turn.players.length-1);d.turn.running=!!raw.turn.running;d.turn.turnStartedAt=raw.turn.turnStartedAt!=null?Number(raw.turn.turnStartedAt):null;d.turn.turnElapsedMs=Math.max(0,Number(raw.turn.turnElapsedMs)||0);d.turn.fresh=raw.turn.fresh!==false;if(d.turn.running&&d.turn.turnStartedAt==null)d.turn.running=false}
+}catch(e){return tmDefaultState()}return d}
+/* TIMER-CORE-END */
+
+let tmState=tmDefaultState(),tmAudio=null,tmWake=null,tmBaseTitle=document.title;
+try{tmState=tmSanitizeState(JSON.parse(localStorage.getItem('hm-timer-v1')||'null'))}catch(e){}
+try{const m=Number(localStorage.getItem('hm-timer-minutes'));if(m>0)window.__hmTimerMinutes=m}catch(e){}
+function tmSave(){try{localStorage.setItem('hm-timer-v1',JSON.stringify(tmState))}catch(e){}}
+function tmAnyRunning(){return tmState.cd.running||tmState.sw.running||tmState.turn.running}
+function tmEnsureAudio(){try{if(!tmAudio)tmAudio=new (window.AudioContext||window.webkitAudioContext)();if(tmAudio.state==='suspended')tmAudio.resume()}catch(e){}}
+function tmAlarm(){tmEnsureAudio();try{if(tmAudio){[0,350,700].forEach(off=>{const o=tmAudio.createOscillator(),g=tmAudio.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,tmAudio.currentTime+off/1000);g.gain.exponentialRampToValueAtTime(0.35,tmAudio.currentTime+off/1000+0.03);g.gain.exponentialRampToValueAtTime(0.0001,tmAudio.currentTime+off/1000+0.3);o.connect(g);g.connect(tmAudio.destination);o.start(tmAudio.currentTime+off/1000);o.stop(tmAudio.currentTime+off/1000+0.32)})}}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate([250,120,250,120,450])}catch(e){}}
+async function tmUpdateWake(){try{if(tmAnyRunning()&&!tmWake&&navigator.wakeLock){tmWake=await navigator.wakeLock.request('screen');tmWake.addEventListener('release',()=>{tmWake=null})}
+  else if(!tmAnyRunning()&&tmWake){const w=tmWake;tmWake=null;await w.release()}}catch(e){tmWake=null}}
+function tmRenderTurnPlayers(){const box=$('tmTurnPlayers');if(!box)return;const t=tmState.turn;
+  box.innerHTML=t.players.map((p,i)=>`<div class="turn-player${i===t.current?' active':''}"><span><span class="tp-name">${esc(p.name)}</span><div class="tp-meta"><span data-tp-turns="${i}">${p.turns}</span> turns · avg <span data-tp-avg="${i}">—</span></div></span><span class="tp-time" data-tp-total="${i}">0:00</span>${t.players.length>1?`<button type="button" class="small-btn" data-tp-remove="${i}" ${t.running?'disabled':''} aria-label="Remove ${esc(p.name)}">✕</button>`:''}</div>`).join('');
+  box.querySelectorAll('[data-tp-remove]').forEach(b=>b.onclick=()=>{if(tmTurnRemovePlayer(tmState,Number(b.dataset.tpRemove))){tmSave();tmRenderTurnPlayers();tmTick()}})}
+function tmTick(){const now=Date.now();
+  if(tmCdTick(tmState,now)){tmSave();tmAlarm();const c=$('tmCdCard');if(c){c.classList.remove('timer-finished');void c.offsetWidth;c.classList.add('timer-finished')}}
+  const cd=$('tmCdDisplay');if(!cd)return;
+  const rem=tmCdRemaining(tmState,now);cd.textContent=tmFmtCeil(rem);
+  $('tmCdStatus').textContent=tmState.cd.finished?'⏰ Time!':tmState.cd.running?'Counting down…':rem<tmState.cd.durationMs&&rem>0?'Paused':'Pick a preset or set your own.';
+  $('tmCdStart').textContent=tmState.cd.running?'⏸ Pause':(rem<tmState.cd.durationMs&&rem>0?'▶ Resume':'▶ Start');
+  document.title=tmState.cd.running?tmFmtCeil(rem)+' · Howling Meeple Timer':tmBaseTitle;
+  const sw=tmSwElapsed(tmState,now);$('tmSwDisplay').textContent=tmFmt(sw);
+  $('tmSwStart').textContent=tmState.sw.running?'⏸ Pause':(sw>0?'▶ Resume':'▶ Start');
+  $('tmSwStatus').textContent=tmState.sw.running?'Timing the session…':sw>0?'Paused at '+tmFmt(sw)+'.':'Time the whole game, then drop it into the play log.';
+  const t=tmState.turn,tot=tmTurnTotals(tmState,now),cur=t.players[t.current];
+  $('tmTurnDisplay').textContent=tmFmt(tmTurnLiveMs(tmState,now));
+  $('tmTurnCurrent').textContent=cur?cur.name+' to move':'';
+  $('tmTurnSession').textContent=tmFmt(tot.session);
+  $('tmTurnCount').textContent=tot.turns;
+  $('tmTurnAvg').textContent=tot.avgTurn!=null?tmFmt(tot.avgTurn):'—';
+  $('tmTurnStart').textContent=t.running?'⏸ Pause':(tot.turns>0?'▶ Resume':'▶ Start');
+  $('tmTurnPass').disabled=tot.turns===0;
+  $('tmTurnStatus').textContent=t.running?'Tap Pass turn when the next player starts.':tot.turns>0?'Paused — resume when you are back at the table.':'Add players, tap Start, then pass the turn as you play.';
+  document.querySelectorAll('[data-tp-total]').forEach(n=>{n.textContent=tmFmt(tot.totals[Number(n.dataset.tpTotal)]||0)});
+  document.querySelectorAll('[data-tp-turns]').forEach(n=>{n.textContent=t.players[Number(n.dataset.tpTurns)]?.turns??0});
+  document.querySelectorAll('[data-tp-avg]').forEach(n=>{const i=Number(n.dataset.tpAvg),p=t.players[i];n.textContent=p&&p.turns>0?tmFmt(tot.totals[i]/p.turns):'—'});
+  tmUpdateWake()}
+function tmUseDuration(ms,label){const minutes=Math.max(1,Math.round(ms/60000));window.__hmTimerMinutes=minutes;
+  try{localStorage.setItem('hm-timer-minutes',String(minutes))}catch(e){}
+  if(el.completedDuration)el.completedDuration.value=minutes;
+  const tab=document.querySelector('[data-tab="tonight"]');if(tab)tab.click();
+  if(current&&el.chosenPanel)el.chosenPanel.classList.remove('hidden');
+  status(el.playStatus,label+' duration '+minutes+' min filled into the play log'+(current?'.':' — choose tonight\u2019s game and it will be waiting in the duration field.'),'ok');
+  if(el.chosenPanel&&current)el.chosenPanel.scrollIntoView({behavior:'smooth',block:'center'})}
+function tmInit(){if(!$('tmCdDisplay'))return;
+  if(tmState.cd.running&&tmState.cd.endsAt!=null&&Date.now()>=tmState.cd.endsAt){tmCdTick(tmState,Date.now());tmSave();const c=$('tmCdCard');if(c)c.classList.add('timer-finished')}
+  document.querySelectorAll('[data-cd-preset]').forEach(b=>b.onclick=()=>{tmEnsureAudio();tmCdSet(tmState,Number(b.dataset.cdPreset)*1000);const c=$('tmCdCard');if(c)c.classList.remove('timer-finished');tmSave();tmTick()});
+  $('tmCdSet').onclick=()=>{tmEnsureAudio();const ms=((Number($('tmCdMin').value)||0)*60+(Number($('tmCdSec').value)||0))*1000;if(ms>0){tmCdSet(tmState,ms);const c=$('tmCdCard');if(c)c.classList.remove('timer-finished');tmSave();tmTick()}};
+  $('tmCdStart').onclick=()=>{tmEnsureAudio();const c=$('tmCdCard');if(c)c.classList.remove('timer-finished');if(tmState.cd.running)tmCdPause(tmState,Date.now());else tmCdStart(tmState,Date.now());tmSave();tmTick()};
+  $('tmCdReset').onclick=()=>{tmCdReset(tmState);const c=$('tmCdCard');if(c)c.classList.remove('timer-finished');tmSave();tmTick()};
+  $('tmCdPlus').onclick=()=>{tmEnsureAudio();tmCdAdd(tmState,60000,Date.now());const c=$('tmCdCard');if(c)c.classList.remove('timer-finished');tmSave();tmTick()};
+  $('tmSwStart').onclick=()=>{tmEnsureAudio();if(tmState.sw.running)tmSwPause(tmState,Date.now());else tmSwStart(tmState,Date.now());tmSave();tmTick()};
+  $('tmSwReset').onclick=()=>{tmSwReset(tmState);tmSave();tmTick()};
+  $('tmSwUse').onclick=()=>tmUseDuration(tmSwElapsed(tmState,Date.now()),'Stopwatch');
+  $('tmTurnStart').onclick=()=>{tmEnsureAudio();if(tmState.turn.running)tmTurnPause(tmState,Date.now());else tmTurnStart(tmState,Date.now());tmSave();tmRenderTurnPlayers();tmTick()};
+  $('tmTurnPass').onclick=()=>{tmEnsureAudio();try{if(navigator.vibrate)navigator.vibrate(40)}catch(e){}tmTurnPass(tmState,Date.now());tmSave();tmRenderTurnPlayers();tmTick()};
+  $('tmTurnReset').onclick=()=>{tmTurnReset(tmState);tmSave();tmRenderTurnPlayers();tmTick()};
+  $('tmTurnUse').onclick=()=>tmUseDuration(tmTurnTotals(tmState,Date.now()).session,'Turn timer session');
+  const addPlayer=()=>{const inp=$('tmTurnAddName');if(tmTurnAddPlayer(tmState,inp.value)){inp.value='';tmSave();tmRenderTurnPlayers();tmTick()}};
+  $('tmTurnAdd').onclick=addPlayer;
+  $('tmTurnAddName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPlayer()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tmTick()});
+  tmRenderTurnPlayers();tmTick();setInterval(tmTick,250)}
+tmInit();
+
 
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden')})
 function showResetForm(){el.authCard.classList.add('hidden');el.app.classList.add('hidden');el.resetCard.classList.remove('hidden')}let isRecovery=location.hash.includes('type=recovery');if(isRecovery)showResetForm();async function sendPasswordReset(e){if(e)e.preventDefault();let email=el.email.value.trim();if(!email){email=(prompt('Enter the email address for your account:')||'').trim();if(!email)return status(el.authStatus,'Enter your email address to reset your password.','error');el.email.value=email}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://sjsfossil.github.io/bgg-game-spinner/'});if(error)return status(el.authStatus,error.message,'error');status(el.authStatus,'Password reset email sent to '+email+'. Check your inbox for the link.','ok')}async function saveNewPassword(){const pw=el.newPassword.value;if(!pw)return status(el.resetStatus,'Enter a new password.','error');const{error}=await sb.auth.updateUser({password:pw});if(error)return status(el.resetStatus,error.message,'error');el.newPassword.value='';await sb.auth.signOut();el.resetCard.classList.add('hidden');el.authCard.classList.remove('hidden');status(el.authStatus,'Your password was updated. Sign in with your new password.','ok')}el.forgotPassword.onclick=sendPasswordReset;el.savePassword.onclick=saveNewPassword;sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){isRecovery=true;showResetForm()}});el.signIn.onclick=async()=>{const{data,error}=await sb.auth.signInWithPassword({email:el.email.value.trim(),password:el.password.value});if(error)return status(el.authStatus,error.message,'error');enterApp(data.user)};el.signOut.onclick=async()=>{await sb.auth.signOut();location.reload()}
