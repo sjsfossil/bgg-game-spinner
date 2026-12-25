@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.24</title>
+<title>The Howling Meeple Companion v10.25</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -142,7 +142,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 .timer-finished{animation:timerFlash .55s ease-in-out 8;border-color:#ef4444!important}
 .timer-finished .timer-display{color:#fca5a5}
 @media(max-width:720px){.timer-presets{grid-template-columns:repeat(4,1fr)}.timer-controls button,.timer-presets button,.timer-custom button,.turn-add button{width:auto}.timer-custom{grid-template-columns:1fr 1fr}.timer-custom button{grid-column:1/-1}}
-/* Ranking (v10.24) */
+/* Ranking (v10.25) */
 .rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
 .rank-card{display:flex;flex-direction:column;gap:10px;padding:14px;text-align:center;background:linear-gradient(180deg,rgba(26,39,66,.98),rgba(13,23,40,.98));border:1px solid var(--line);border-radius:18px;cursor:pointer;width:100%}
 .rank-card:hover{border-color:var(--accent2)}
@@ -430,7 +430,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 
 <section id="tab-ranking" class="tab-panel hidden">
 <div class="card"><h2>🏆 Ranking</h2>
-<p class="muted small">Head-to-head picks for games you own <strong>and</strong> have played at least once. Tap the game you'd rather play. Each of you ranks independently — progress saves automatically, so stop and resume anytime.</p>
+<p class="muted small">Head-to-head picks for games you own <strong>and</strong> have played at least once. Tap the game you'd rather play. Each of you ranks independently — progress saves automatically, so stop and resume anytime. Games start seeded by play count and length (replays of longer games start higher; the first play earns nothing) until your picks take over.</p>
 <div id="rankProgress" class="grid3" style="margin-top:14px"></div>
 <div id="rankStatus" class="status"></div>
 <div id="rankMatchup" style="margin-top:14px"></div>
@@ -1406,11 +1406,21 @@ function tmInit(){if(!$('tmCdDisplay'))return;
 tmInit();
 
 
-/* ===== Ranking (v10.24): per-user Elo over owned + played games ===== */
+/* ===== Ranking (v10.25): per-user Elo over owned + played games ===== */
 let rankRows=[],rankMembers=[],rankLoaded=false,rankLoading=false,rankMissing=false,rankPair=null,rankLastPairKey='',rankBusy=false;
 const rankArtTried=new Set();
 function rankPool(){return games.filter(g=>g.owned&&Number(g.num_plays)>0&&!String(g.item_type||'').toLowerCase().includes('expansion'))}
-function rankEntry(map,g){const r=map.get(String(g.id));return r?{elo:Number(r.elo),wins:Number(r.wins)||0,losses:Number(r.losses)||0,skips:Number(r.skips)||0}:{elo:1500,wins:0,losses:0,skips:0}}
+/* Play-count seed (v10.25, Seth Dec 25): no bonus for the first play;
+   bonus = 8 x (plays-1) x (game length in hours), no cap, rounded.
+   Length = average of min/max play time when both present, else whichever
+   is present, else 60 min. Mirrored in SQL migration
+   20261225120000_preload_ranking_seeds.sql — keep the two in sync. */
+function rankGameMinutes(g){const mn=Number(g.min_play_time)||0,mx=Number(g.max_play_time)||0;return mn&&mx?(mn+mx)/2:(mx||mn||60)}
+function rankSeedBonus(g){const plays=Number(g.num_plays)||0;return plays>1?Math.round(8*(plays-1)*(rankGameMinutes(g)/60)):0}
+function rankSeedElo(g){return 1500+rankSeedBonus(g)}
+function rankEntry(map,g){const r=map.get(String(g.id));const bonus=rankSeedBonus(g);
+ if(r){const wins=Number(r.wins)||0,losses=Number(r.losses)||0;return{elo:Number(r.elo),wins,losses,skips:Number(r.skips)||0,seedBonus:bonus,seeded:wins+losses===0}}
+ return{elo:1500+bonus,wins:0,losses:0,skips:0,seedBonus:bonus,seeded:true}}
 function rankMapFor(uid){const m=new Map();rankRows.filter(r=>r.user_id===uid).forEach(r=>m.set(String(r.game_id),r));return m}
 function rankEloDelta(winnerElo,loserElo){const expected=1/(1+Math.pow(10,(loserElo-winnerElo)/400));return Math.round(32*(1-expected))}
 function rankPairKey(a,b){return [String(a.id),String(b.id)].sort().join(':')}
@@ -1483,12 +1493,12 @@ function renderRanking(){
  if(pool.length<2){box.innerHTML='<p class="muted">Not enough owned + played games to rank yet.</p>'}
  else{
   if(!rankPair||!pool.some(g=>g.id===rankPair[0].id)||!pool.some(g=>g.id===rankPair[1].id))rankPair=pickRankPair(pool,myMap,rankLastPairKey);
-  const card=g=>{const e=rankEntry(myMap,g);return `<button type="button" class="rank-card" onclick="rankPick('${g.id}')" ${rankBusy?'disabled':''}>${rankArtHtml(g)}<span class="rank-name">${esc(decodeEntities(g.name))}</span><span class="rank-meta">${Number(g.num_plays)||0} play${Number(g.num_plays)===1?'':'s'} · Elo ${e.elo} · ${e.wins}-${e.losses}</span></button>`};
+  const card=g=>{const e=rankEntry(myMap,g);return `<button type="button" class="rank-card" onclick="rankPick('${g.id}')" ${rankBusy?'disabled':''}>${rankArtHtml(g)}<span class="rank-name">${esc(decodeEntities(g.name))}</span><span class="rank-meta">${Number(g.num_plays)||0} play${Number(g.num_plays)===1?'':'s'} · Elo ${e.elo} · ${e.wins}-${e.losses}${e.seeded&&e.seedBonus>0?` · seed +${e.seedBonus}`:''}</span></button>`};
   box.innerHTML=`<div class="rank-grid">${card(rankPair[0])}${card(rankPair[1])}</div><div class="rank-vs">— OR —</div><button type="button" class="rank-skip" onclick="rankSkip()" ${rankBusy?'disabled':''}>Skip / haven't played enough</button>`;
   rankPair.forEach(g=>fetchRankArt(g));
  }
  const sorted=[...myEntries].sort((a,b)=>(b.wins+b.losses>0)-(a.wins+a.losses>0)||b.elo-a.elo||decodeEntities(a.g.name).localeCompare(decodeEntities(b.g.name)));
- list.innerHTML=sorted.length?sorted.map((e,i)=>`<div class="rank-row"><div class="rank-num">${e.wins+e.losses>0?i+1:'—'}</div>${(e.g.thumbnail_url||e.g.image_url)?`<img class="rank-thumb" src="${esc(e.g.thumbnail_url||e.g.image_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:'<div class="rank-thumb"></div>'}<div><strong>${esc(decodeEntities(e.g.name))}</strong><div class="small muted">${Number(e.g.num_plays)||0} plays${e.wins+e.losses===0?' · not ranked yet':''}${e.skips?' · skipped '+e.skips+'×':''}</div></div><div class="rank-elo">${e.elo}<span>${e.wins}-${e.losses}</span></div></div>`).join(''):'<p class="muted">No owned + played games yet.</p>';
+ list.innerHTML=sorted.length?sorted.map((e,i)=>`<div class="rank-row"><div class="rank-num">${e.wins+e.losses>0?i+1:'—'}</div>${(e.g.thumbnail_url||e.g.image_url)?`<img class="rank-thumb" src="${esc(e.g.thumbnail_url||e.g.image_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:'<div class="rank-thumb"></div>'}<div><strong>${esc(decodeEntities(e.g.name))}</strong><div class="small muted">${Number(e.g.num_plays)||0} plays${e.wins+e.losses===0?' · seeded, not ranked yet'+(e.seedBonus>0?' (seed +'+e.seedBonus+')':''):''}${e.skips?' · skipped '+e.skips+'×':''}</div></div><div class="rank-elo">${e.elo}<span>${e.wins}-${e.losses}</span></div></div>`).join(''):'<p class="muted">No owned + played games yet.</p>';
  renderRankCompare(pool,myMap);
 }
 function renderRankCompare(pool,myMap){
@@ -1547,7 +1557,7 @@ window.rankSkip=async()=>{
  }catch(e){status($('rankStatus'),`Could not save that skip: ${e.message}`,'error');await refreshRankings()}
  rankBusy=false;renderRanking();
 };
-window.__rankTest={rankEloDelta,pickRankPair,rankPool};
+window.__rankTest={rankEloDelta,pickRankPair,rankPool,rankSeedBonus,rankSeedElo,rankGameMinutes,rankEntry};
 
 
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden');if(b.dataset.tab==='ranking')refreshRankings()})
