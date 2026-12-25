@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.23</title>
+<title>The Howling Meeple Companion v10.24</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -142,6 +142,24 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 .timer-finished{animation:timerFlash .55s ease-in-out 8;border-color:#ef4444!important}
 .timer-finished .timer-display{color:#fca5a5}
 @media(max-width:720px){.timer-presets{grid-template-columns:repeat(4,1fr)}.timer-controls button,.timer-presets button,.timer-custom button,.turn-add button{width:auto}.timer-custom{grid-template-columns:1fr 1fr}.timer-custom button{grid-column:1/-1}}
+/* Ranking (v10.24) */
+.rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.rank-card{display:flex;flex-direction:column;gap:10px;padding:14px;text-align:center;background:linear-gradient(180deg,rgba(26,39,66,.98),rgba(13,23,40,.98));border:1px solid var(--line);border-radius:18px;cursor:pointer;width:100%}
+.rank-card:hover{border-color:var(--accent2)}
+.rank-art{position:relative;min-height:300px;display:grid;place-items:center;background:radial-gradient(circle,#283758,#0c1424);border-radius:14px;overflow:hidden}
+.rank-art img{width:100%;height:320px;object-fit:contain;padding:14px;z-index:1}
+.rank-art .placeholder{position:absolute;font-size:5rem;opacity:.4}
+.rank-name{font-size:1.25rem;font-weight:900;line-height:1.15}
+.rank-meta{color:var(--muted);font-weight:750;font-size:.88rem}
+.rank-vs{text-align:center;font-weight:900;color:#c4b5fd;letter-spacing:.2em;margin:2px 0}
+.rank-skip{width:100%;margin-top:12px;min-height:54px}
+.rank-row{display:grid;grid-template-columns:44px 52px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rank-row:last-child{border-bottom:0}
+.rank-num{font-weight:900;font-size:1.05rem;text-align:center;color:#c4b5fd}
+.rank-thumb{width:52px;height:52px;object-fit:contain;background:#0d1728;border:1px solid var(--line);border-radius:10px}
+.rank-elo{text-align:right;font-weight:900}
+.rank-elo span{display:block;color:var(--muted);font-size:.78rem;font-weight:750}
+@media(max-width:720px){.rank-grid{gap:8px}.rank-card{padding:9px}.rank-art{min-height:170px}.rank-art img{height:185px;padding:8px}.rank-name{font-size:1rem}.rank-row{grid-template-columns:34px 42px 1fr auto}.rank-thumb{width:42px;height:42px}}
 </style>
 </head>
 <body>
@@ -160,6 +178,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <button class="tab" data-tab="history">History</button>
 <button class="tab" data-tab="plays">Plays</button>
 <button class="tab" data-tab="timer">Timer</button>
+<button class="tab" data-tab="ranking">Ranking</button>
 <button class="tab" data-tab="settings">Settings</button>
 </div>
 
@@ -409,6 +428,17 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </div>
 </section>
 
+<section id="tab-ranking" class="tab-panel hidden">
+<div class="card"><h2>🏆 Ranking</h2>
+<p class="muted small">Head-to-head picks for games you own <strong>and</strong> have played at least once. Tap the game you'd rather play. Each of you ranks independently — progress saves automatically, so stop and resume anytime.</p>
+<div id="rankProgress" class="grid3" style="margin-top:14px"></div>
+<div id="rankStatus" class="status"></div>
+<div id="rankMatchup" style="margin-top:14px"></div>
+</div>
+<div class="card"><h2>My ranked list</h2><div id="rankMyList" class="muted">Loading…</div></div>
+<div class="card"><h2>Household compare &amp; purge candidates</h2><div id="rankCompare" class="muted">Loading…</div></div>
+</section>
+
 <section id="tab-settings" class="tab-panel hidden">
 <div class="card"><h2>Collection sync</h2><div class="grid2"><label class="field"><span>BGG username</span><input id="bggUsername"></label><button id="syncBgg" class="primary" style="align-self:end">Sync with BGG</button></div><div id="syncStatusDisplay" class="grid3" style="margin-top:12px"><div class="stat"><strong id="lastSyncAt" style="font-size:1rem">Not synced yet</strong><span>Last sync</span></div><div class="stat"><strong id="syncOwnedCount">—</strong><span>Owned games</span></div><div class="stat"><strong id="syncBaseCount">—</strong><span>Owned base games</span></div></div><div id="staleSyncWarning" class="notice hidden"></div><div class="row" style="margin-top:12px"><button id="syncNow">Sync Now</button><span id="lastSyncResult" class="muted">Last sync result: Not synced yet</span></div><div class="row" style="margin-top:12px"><label class="file-label" for="csv">Import BGG CSV</label><input id="csv" type="file" accept=".csv,text/csv"><button id="reloadDb">Reload Database</button></div><div id="syncStatus" class="status"></div><div id="syncSummary" class="grid4 hidden" style="margin-top:14px"><div class="stat"><strong id="syncTotal">—</strong><span>Owned synced</span></div><div class="stat"><strong id="syncNew">—</strong><span>New games</span></div><div class="stat"><strong id="syncArt">—</strong><span>Artwork added</span></div><div class="stat"><strong id="syncRemaining">—</strong><span>Details remaining</span></div></div></div>
 <div class="card"><h2>BGG plays sync</h2><p class="muted small">Import your logged BoardGameGeek plays — dates, players, scores, locations and comments — into the Plays tab.</p><div class="row" style="margin-top:12px"><button id="syncPlays" class="primary">Sync plays from BGG</button><span id="playsSyncHint" class="muted small"></span></div><div id="playsSyncStatus" class="status"></div></div>
@@ -448,7 +478,7 @@ async function fetchAllGames(){const all=[];let from=0;const page=1000;for(;;){c
 async function fetchAllPlays(){const all=[];let from=0;const page=1000;for(;;){const {data,error}=await sb.from('game_plays').select('*').eq('household_id',householdId).order('played_at',{ascending:false}).order('id',{ascending:false}).range(from,from+page-1);if(error)return{data:all,error};all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
 async function fetchAllParticipants(){const all=[];let from=0;const page=1000;let scoped=true;for(;;){let q=sb.from('game_play_participants').select('*');if(scoped)q=q.eq('household_id',householdId);const {data,error}=await q.order('id').range(from,from+page-1);if(error){if(scoped&&from===0){scoped=false;continue}return{data:[],error:null}}all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
 async function loadAll(){status(el.syncStatus,'Loading household data…');const [g,p,d,q,s,pt,ch]=await Promise.all([fetchAllGames(),fetchAllPlays(),sb.from('game_decisions').select('*').eq('household_id',householdId).order('created_at',{ascending:false}),sb.from('game_night_queue').select('*').eq('household_id',householdId).order('position'),sb.from('household_settings').select('*').eq('household_id',householdId).maybeSingle(),fetchAllParticipants(),fetchChallenges()]);const failed=[g,p,d,q,s].find(result=>result.error);if(failed)return status(el.syncStatus,`Could not load household data: ${failed.error.message}`,'error');games=g.data||[];  plays=p.data||[];participants=pt.data||[];passes=(d.data||[]).filter(x=>x.decision==='pass');queue=q.data||[];if(s.data){el.mode.value=s.data.selection_mode||'recommended';el.scope.value=s.data.game_scope||'unplayed';el.players.value=s.data.player_count||'';el.time.value=s.data.available_minutes||'';el.dizedOnly.checked=Boolean(s.data.dized_only);el.bggUsername.value=s.data.bgg_username||'TheHowlingMeeple'}highlightGameNightPreset();status(el.syncStatus,`Loaded ${games.length} games.`,'ok');try{const sn=await sb.from('collection_snapshots').select('*').eq('household_id',householdId).order('recorded_at');if(!sn.error)snapshots=sn.data||[];}catch(e){};renderAll()}
-function renderAll(){applyFilters();renderQueue();renderCollection();renderWeight();renderHealth();renderBurndown();renderHistory();renderPlays();renderSyncStatus()}function renderBurndown(){const c=$('burndownCard');if(!c)return;const o=games.filter(g=>g.owned),p=o.filter(g=>Number(g.num_plays)>0),u=o.length-p.length,pc=o.length?Math.round(100*p.length/o.length):0;const m={};plays.forEach(x=>{const k=(x.played_at||'').slice(0,7);if(k)m[k]=(m[k]||0)+1});const mx=Math.max(1,...snapshots.map(s=>s.unplayed_count));c.innerHTML='<h2>Burn-down</h2><div class="grid4"><div class="stat"><strong>'+o.length+'</strong><span>Owned</span></div><div class="stat"><strong>'+p.length+'</strong><span>Played</span></div><div class="stat"><strong>'+u+'</strong><span>Unplayed</span></div><div class="stat"><strong>'+pc+'%</strong><span>Played</span></div></div><p class="muted small" style="margin-top:10px">App plays logged: '+plays.length+(Object.keys(m).length?' ('+Object.entries(m).map(e=>e[0]+': '+e[1]).join(', ')+')':'')+'</p><p class="muted small">The trend starts with the first snapshot. BGG overwrites play counts on each sync, so there is no earlier history.</p>'+(snapshots.length?'<div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px">'+snapshots.map(s=>'<div title="'+s.recorded_at.slice(0,10)+': '+s.unplayed_count+' unplayed" style="flex:1;background:var(--accent);height:'+Math.max(4,Math.round(100*s.unplayed_count/mx))+'%"></div>').join('')+'</div><div class="small muted" style="margin-top:8px">'+snapshots.map(s=>s.recorded_at.slice(0,10)+' - '+s.owned_count+' owned, '+s.played_count+' played, '+s.unplayed_count+' unplayed').join('<br>')+'</div>':'<p class="muted small">No snapshots yet - the first one is recorded on the next sync.</p>');}
+function renderAll(){applyFilters();renderQueue();renderCollection();renderWeight();renderHealth();renderBurndown();renderHistory();renderPlays();renderSyncStatus();ensureRankings()}function renderBurndown(){const c=$('burndownCard');if(!c)return;const o=games.filter(g=>g.owned),p=o.filter(g=>Number(g.num_plays)>0),u=o.length-p.length,pc=o.length?Math.round(100*p.length/o.length):0;const m={};plays.forEach(x=>{const k=(x.played_at||'').slice(0,7);if(k)m[k]=(m[k]||0)+1});const mx=Math.max(1,...snapshots.map(s=>s.unplayed_count));c.innerHTML='<h2>Burn-down</h2><div class="grid4"><div class="stat"><strong>'+o.length+'</strong><span>Owned</span></div><div class="stat"><strong>'+p.length+'</strong><span>Played</span></div><div class="stat"><strong>'+u+'</strong><span>Unplayed</span></div><div class="stat"><strong>'+pc+'%</strong><span>Played</span></div></div><p class="muted small" style="margin-top:10px">App plays logged: '+plays.length+(Object.keys(m).length?' ('+Object.entries(m).map(e=>e[0]+': '+e[1]).join(', ')+')':'')+'</p><p class="muted small">The trend starts with the first snapshot. BGG overwrites play counts on each sync, so there is no earlier history.</p>'+(snapshots.length?'<div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px">'+snapshots.map(s=>'<div title="'+s.recorded_at.slice(0,10)+': '+s.unplayed_count+' unplayed" style="flex:1;background:var(--accent);height:'+Math.max(4,Math.round(100*s.unplayed_count/mx))+'%"></div>').join('')+'</div><div class="small muted" style="margin-top:8px">'+snapshots.map(s=>s.recorded_at.slice(0,10)+' - '+s.owned_count+' owned, '+s.played_count+' played, '+s.unplayed_count+' unplayed').join('<br>')+'</div>':'<p class="muted small">No snapshots yet - the first one is recorded on the next sync.</p>');}
 
  
  
@@ -1376,7 +1406,151 @@ function tmInit(){if(!$('tmCdDisplay'))return;
 tmInit();
 
 
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden')})
+/* ===== Ranking (v10.24): per-user Elo over owned + played games ===== */
+let rankRows=[],rankMembers=[],rankLoaded=false,rankLoading=false,rankMissing=false,rankPair=null,rankLastPairKey='',rankBusy=false;
+const rankArtTried=new Set();
+function rankPool(){return games.filter(g=>g.owned&&Number(g.num_plays)>0&&!String(g.item_type||'').toLowerCase().includes('expansion'))}
+function rankEntry(map,g){const r=map.get(String(g.id));return r?{elo:Number(r.elo),wins:Number(r.wins)||0,losses:Number(r.losses)||0,skips:Number(r.skips)||0}:{elo:1500,wins:0,losses:0,skips:0}}
+function rankMapFor(uid){const m=new Map();rankRows.filter(r=>r.user_id===uid).forEach(r=>m.set(String(r.game_id),r));return m}
+function rankEloDelta(winnerElo,loserElo){const expected=1/(1+Math.pow(10,(loserElo-winnerElo)/400));return Math.round(32*(1-expected))}
+function rankPairKey(a,b){return [String(a.id),String(b.id)].sort().join(':')}
+function pickRankPair(pool,map,lastKey,rand){
+ rand=rand||Math.random;
+ if(!pool||pool.length<2)return null;
+ const entries=pool.map(g=>{const e=rankEntry(map,g);return{g,...e,matches:e.wins+e.losses}});
+ const byMatches=[...entries].sort((x,y)=>x.matches-y.matches||rand()-0.5);
+ /* A: from the least-matched games (expand the tier until we have a handful) */
+ let tier=byMatches.filter(e=>e.matches===byMatches[0].matches);
+ for(let extra=1;tier.length<8&&extra<=3;extra++)tier=byMatches.filter(e=>e.matches<=byMatches[0].matches+extra);
+ const a=tier[Math.floor(rand()*tier.length)];
+ /* B: similar Elo, also preferring few matches, never the same pair twice in a row */
+ const scored=entries.filter(e=>e.g.id!==a.g.id).map(e=>({e,score:Math.abs(e.elo-a.elo)+e.matches*25+(rankPairKey(a.g,e.g)===lastKey?100000:0)+rand()*40})).sort((x,y)=>x.score-y.score);
+ const b=scored[Math.floor(rand()*Math.min(5,scored.length))].e;
+ return rand()<0.5?[a.g,b.g]:[b.g,a.g];
+}
+function rankNameFor(uid){
+ const email=(user&&user.email||'').toLowerCase();
+ const me=email==='sjschraml@gmail.com'?'Seth':email==='miaschraml@icloud.com'?'Mia':'You';
+ if(uid===(user&&user.id))return me;
+ return me==='Seth'?'Mia':me==='Mia'?'Seth':'Partner';
+}
+function ensureRankings(){if(!rankLoaded&&!rankLoading&&householdId)refreshRankings()}
+async function refreshRankings(){
+ if(rankLoading||!householdId)return;rankLoading=true;
+ try{
+  const [r,m]=await Promise.all([
+   sb.from('game_rankings').select('*').eq('household_id',householdId),
+   sb.from('household_members').select('user_id').eq('household_id',householdId)]);
+  if(r.error){
+   rankMissing=/game_rankings|relation|schema cache|PGRST205|does not exist/i.test(r.error.message||'');
+   rankRows=[];rankLoaded=true;
+   if(!rankMissing)console.error('Ranking load failed',r.error);
+  }else{rankMissing=false;rankRows=r.data||[];rankLoaded=true}
+  if(!m.error)rankMembers=(m.data||[]).map(x=>x.user_id);
+ }catch(e){console.error('Ranking load failed',e)}
+ rankLoading=false;renderRanking();
+}
+function rankArtHtml(g,cls){
+ const url=g.image_url||g.thumbnail_url;
+ return `<div class="rank-art"><div class="placeholder">🎲</div>${url?`<img src="${esc(url)}" alt="${esc(decodeEntities(g.name))} box art" loading="lazy" onerror="this.style.display='none'">`:''}</div>`;
+}
+async function fetchRankArt(g){
+ if(rankArtTried.has(String(g.id))||g.image_url||g.thumbnail_url)return;
+ rankArtTried.add(String(g.id));
+ try{
+  const {data,error}=await sb.functions.invoke('fetch-bgg-art',{body:{bggId:g.bgg_id,gameId:g.id,householdId}});
+  if(error||data?.error)return;
+  const url=data.imageUrl||data.thumbnailUrl;
+  if(url){g.image_url=data.imageUrl||url;g.thumbnail_url=data.thumbnailUrl||null;renderRanking()}
+ }catch(e){console.error('Ranking artwork fetch failed',e)}
+}
+function renderRanking(){
+ const prog=$('rankProgress'),box=$('rankMatchup'),list=$('rankMyList'),cmp=$('rankCompare'),st=$('rankStatus');
+ if(!prog||!box)return;
+ const pool=rankPool();
+ if(rankMissing){
+  prog.innerHTML='';box.innerHTML='';
+  status(st,'Ranking storage is not set up yet — the game_rankings table has not been created in Supabase. Run migration 20261224230000_game_rankings.sql, then reload.','error');
+  list.textContent='Waiting on the ranking table.';cmp.textContent='Waiting on the ranking table.';return;
+ }
+ if(!rankLoaded){box.innerHTML='<p class="muted">Loading rankings…</p>';return}
+ status(st,'');
+ const myMap=rankMapFor(user.id);
+ const myEntries=pool.map(g=>({g,...rankEntry(myMap,g)}));
+ const picks=myEntries.reduce((a,e)=>a+e.wins,0);
+ const rankedCount=myEntries.filter(e=>e.wins+e.losses>0).length;
+ prog.innerHTML=`<div class="stat"><strong>${picks}</strong><span>Your picks</span></div><div class="stat"><strong>${rankedCount} / ${pool.length}</strong><span>Games ranked</span></div><div class="stat"><strong>${pool.length}</strong><span>Owned + played pool</span></div>`;
+ if(pool.length<2){box.innerHTML='<p class="muted">Not enough owned + played games to rank yet.</p>'}
+ else{
+  if(!rankPair||!pool.some(g=>g.id===rankPair[0].id)||!pool.some(g=>g.id===rankPair[1].id))rankPair=pickRankPair(pool,myMap,rankLastPairKey);
+  const card=g=>{const e=rankEntry(myMap,g);return `<button type="button" class="rank-card" onclick="rankPick('${g.id}')" ${rankBusy?'disabled':''}>${rankArtHtml(g)}<span class="rank-name">${esc(decodeEntities(g.name))}</span><span class="rank-meta">${Number(g.num_plays)||0} play${Number(g.num_plays)===1?'':'s'} · Elo ${e.elo} · ${e.wins}-${e.losses}</span></button>`};
+  box.innerHTML=`<div class="rank-grid">${card(rankPair[0])}${card(rankPair[1])}</div><div class="rank-vs">— OR —</div><button type="button" class="rank-skip" onclick="rankSkip()" ${rankBusy?'disabled':''}>Skip / haven't played enough</button>`;
+  rankPair.forEach(g=>fetchRankArt(g));
+ }
+ const sorted=[...myEntries].sort((a,b)=>(b.wins+b.losses>0)-(a.wins+a.losses>0)||b.elo-a.elo||decodeEntities(a.g.name).localeCompare(decodeEntities(b.g.name)));
+ list.innerHTML=sorted.length?sorted.map((e,i)=>`<div class="rank-row"><div class="rank-num">${e.wins+e.losses>0?i+1:'—'}</div>${(e.g.thumbnail_url||e.g.image_url)?`<img class="rank-thumb" src="${esc(e.g.thumbnail_url||e.g.image_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:'<div class="rank-thumb"></div>'}<div><strong>${esc(decodeEntities(e.g.name))}</strong><div class="small muted">${Number(e.g.num_plays)||0} plays${e.wins+e.losses===0?' · not ranked yet':''}${e.skips?' · skipped '+e.skips+'×':''}</div></div><div class="rank-elo">${e.elo}<span>${e.wins}-${e.losses}</span></div></div>`).join(''):'<p class="muted">No owned + played games yet.</p>';
+ renderRankCompare(pool,myMap);
+}
+function renderRankCompare(pool,myMap){
+ const cmp=$('rankCompare');if(!cmp)return;
+ const otherId=[...new Set([...rankMembers,...rankRows.map(r=>r.user_id)])].find(id=>id!==user.id);
+ const myName=rankNameFor(user.id);
+ if(!otherId){cmp.innerHTML='<p class="muted">No second household member found yet.</p>';return}
+ const otherName=rankNameFor(otherId),otherMap=rankMapFor(otherId);
+ const positions=map=>{const arr=pool.map(g=>({g,...rankEntry(map,g)})).filter(e=>e.wins+e.losses>0).sort((a,b)=>b.elo-a.elo);const pos=new Map();arr.forEach((e,i)=>pos.set(String(e.g.id),i+1));return{pos,count:arr.length}};
+ const mine=positions(myMap),theirs=positions(otherMap);
+ const both=pool.map(g=>({g,me:rankEntry(myMap,g),them:rankEntry(otherMap,g),myPos:mine.pos.get(String(g.id)),theirPos:theirs.pos.get(String(g.id))}))
+  .filter(x=>x.me.wins+x.me.losses>0&&x.them.wins+x.them.losses>0);
+ if(!both.length){
+  cmp.innerHTML=`<p class="muted">${esc(otherName)} hasn't ranked any games yet (${theirs.count} ranked so far; you have ${mine.count}). Once you've both picked on some of the same games, purge candidates and disagreements will show up here.</p>`;return;
+ }
+ const row=(x,extra)=>`<div class="rank-row"><div class="rank-num">🗑</div>${(x.g.thumbnail_url||x.g.image_url)?`<img class="rank-thumb" src="${esc(x.g.thumbnail_url||x.g.image_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:'<div class="rank-thumb"></div>'}<div><strong>${esc(decodeEntities(x.g.name))}</strong><div class="small muted">${extra}</div></div><div class="rank-elo">${Math.round((x.me.elo+x.them.elo)/2)}<span>avg Elo</span></div></div>`;
+ const bottomThird=(pos,count)=>count>0&&pos>count*2/3;
+ const purge=both.filter(x=>bottomThird(x.myPos,mine.count)&&bottomThird(x.theirPos,theirs.count))
+  .sort((a,b)=>(a.me.elo+a.them.elo)-(b.me.elo+b.them.elo)).slice(0,20);
+ const disagreements=[...both].sort((a,b)=>Math.abs(b.me.elo-b.them.elo)-Math.abs(a.me.elo-a.them.elo)).slice(0,15);
+ cmp.innerHTML=
+  `<p class="muted small">${both.length} game${both.length===1?'':'s'} ranked by both of you (${esc(myName)}: ${mine.count} ranked · ${esc(otherName)}: ${theirs.count} ranked).</p>`+
+  `<h3 style="margin-top:16px">Purge candidates</h3><p class="muted small">Bottom third of both lists, lowest average Elo first.</p>`+
+  (purge.length?purge.map(x=>row(x,`${esc(myName)} #${x.myPos} (${x.me.elo}) · ${esc(otherName)} #${x.theirPos} (${x.them.elo})`)).join(''):'<p class="muted" style="margin-top:8px">None yet — no game sits in the bottom third of both lists.</p>')+
+  `<h3 style="margin-top:16px">Biggest disagreements</h3>`+
+  disagreements.map(x=>row(x,`${esc(myName)} #${x.myPos} (${x.me.elo}) · ${esc(otherName)} #${x.theirPos} (${x.them.elo}) · Δ${Math.abs(x.me.elo-x.them.elo)}`)).join('');
+}
+async function rankSave(entries){
+ const rows=entries.map(({g,e})=>({household_id:householdId,user_id:user.id,game_id:g.id,elo:e.elo,wins:e.wins,losses:e.losses,skips:e.skips,updated_at:new Date().toISOString()}));
+ const {error}=await sb.from('game_rankings').upsert(rows,{onConflict:'user_id,game_id'});
+ if(error)throw error;
+ rows.forEach(r=>{const i=rankRows.findIndex(x=>x.user_id===r.user_id&&String(x.game_id)===String(r.game_id));if(i>=0)rankRows[i]={...rankRows[i],...r};else rankRows.push(r)});
+}
+window.rankPick=async winnerId=>{
+ if(rankBusy||!rankPair)return;
+ const winner=rankPair.find(g=>String(g.id)===String(winnerId)),loser=rankPair.find(g=>String(g.id)!==String(winnerId));
+ if(!winner||!loser)return;
+ rankBusy=true;renderRanking();
+ const myMap=rankMapFor(user.id),we=rankEntry(myMap,winner),le=rankEntry(myMap,loser);
+ const delta=rankEloDelta(we.elo,le.elo);
+ we.elo+=delta;we.wins++;le.elo-=delta;le.losses++;
+ try{
+  await rankSave([{g:winner,e:we},{g:loser,e:le}]);
+  rankLastPairKey=rankPairKey(winner,loser);rankPair=null;
+ }catch(e){status($('rankStatus'),`Could not save that pick: ${e.message}`,'error');await refreshRankings()}
+ rankBusy=false;renderRanking();
+};
+window.rankSkip=async()=>{
+ if(rankBusy||!rankPair)return;
+ rankBusy=true;renderRanking();
+ const myMap=rankMapFor(user.id);
+ const entries=rankPair.map(g=>{const e=rankEntry(myMap,g);e.skips++;return{g,e}});
+ try{
+  await rankSave(entries);
+  rankLastPairKey=rankPairKey(rankPair[0],rankPair[1]);rankPair=null;
+ }catch(e){status($('rankStatus'),`Could not save that skip: ${e.message}`,'error');await refreshRankings()}
+ rankBusy=false;renderRanking();
+};
+window.__rankTest={rankEloDelta,pickRankPair,rankPool};
+
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden');if(b.dataset.tab==='ranking')refreshRankings()})
 function showResetForm(){el.authCard.classList.add('hidden');el.app.classList.add('hidden');el.resetCard.classList.remove('hidden')}let isRecovery=location.hash.includes('type=recovery');if(isRecovery)showResetForm();async function sendPasswordReset(e){if(e)e.preventDefault();let email=el.email.value.trim();if(!email){email=(prompt('Enter the email address for your account:')||'').trim();if(!email)return status(el.authStatus,'Enter your email address to reset your password.','error');el.email.value=email}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://sjsfossil.github.io/bgg-game-spinner/'});if(error)return status(el.authStatus,error.message,'error');status(el.authStatus,'Password reset email sent to '+email+'. Check your inbox for the link.','ok')}async function saveNewPassword(){const pw=el.newPassword.value;if(!pw)return status(el.resetStatus,'Enter a new password.','error');const{error}=await sb.auth.updateUser({password:pw});if(error)return status(el.resetStatus,error.message,'error');el.newPassword.value='';await sb.auth.signOut();el.resetCard.classList.add('hidden');el.authCard.classList.remove('hidden');status(el.authStatus,'Your password was updated. Sign in with your new password.','ok')}el.forgotPassword.onclick=sendPasswordReset;el.savePassword.onclick=saveNewPassword;sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){isRecovery=true;showResetForm()}});el.signIn.onclick=async()=>{const{data,error}=await sb.auth.signInWithPassword({email:el.email.value.trim(),password:el.password.value});if(error)return status(el.authStatus,error.message,'error');enterApp(data.user)};el.signOut.onclick=async()=>{await sb.auth.signOut();location.reload()}
 ;[el.mode,el.scope,el.players,el.time,el.dizedOnly].forEach(x=>x.oninput=scheduleSettingsSave); el.spin.onclick=spin;el.spinAgain.onclick=spin;el.play.onclick=chooseCurrentGame;el.logCompletedPlay.onclick=logPlay;el.cancelChosen.onclick=()=>{el.chosenPanel.classList.add('hidden');el.play.disabled=false;el.play.textContent='✓ CHOOSE THIS GAME'};el.pass.onclick=()=>passGame(false);el.passSnooze.onclick=()=>passGame(true);el.addQueue.onclick=addQueue;el.collectionSearch.oninput=renderCollection;if(el.playsSearch)el.playsSearch.oninput=renderPlays;if(el.playsYear)el.playsYear.onchange=renderPlays;if(el.yearCardYear)el.yearCardYear.onchange=renderYearCard;if(el.yearCardShare)el.yearCardShare.onclick=shareYearCard;if(el.yearCardDownload)el.yearCardDownload.onclick=downloadYearCard;if(el.weightSearch)el.weightSearch.oninput=renderWeight;el.clearQueue.onclick=async()=>{const {error}=await sb.from('game_night_queue').delete().eq('household_id',householdId);if(error)return alert(`Could not clear the queue: ${error.message}`);await loadAll()};el.playNextQueue.onclick=()=>playNextInQueue(); 
 el.csv.onchange=async e=>{const file=e.target.files[0];if(!file)return;status(el.syncStatus,'Importing BGG CSV…');const rows=parseCSV(await file.text()),mapped=[...new Map(rows.map(csvGame).filter(g=>g.bgg_id&&g.name).map(g=>[g.bgg_id,g])).values()];for(let i=0;i<mapped.length;i+=100){const {error}=await sb.from('games').upsert(mapped.slice(i,i+100),{onConflict:'household_id,bgg_id'});if(error)return status(el.syncStatus,`CSV import failed: ${error.message}`,'error')}await loadAll()};
