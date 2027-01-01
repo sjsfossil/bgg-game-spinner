@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.27</title>
+<title>The Howling Meeple Companion v10.28</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -161,6 +161,27 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 .rank-elo span{display:block;color:var(--muted);font-size:.78rem;font-weight:750}
 @media(max-width:720px){.rank-grid{gap:8px}.rank-card{padding:9px}.rank-art{min-height:170px}.rank-art img{height:185px;padding:8px}.rank-name{font-size:1rem}.rank-row{grid-template-columns:34px 42px 1fr auto}.rank-thumb{width:42px;height:42px}}
 </style>
+
+<style>
+/* v10.28 Start Playing session */
+.session-overlay{position:fixed;inset:0;z-index:200;background:rgba(3,7,17,.88);overflow-y:auto;padding:14px}
+.session-card{max-width:760px;margin:0 auto;background:linear-gradient(180deg,#141f36,#0b1321);border:1px solid #3b4d75;border-radius:22px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.session-head{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}
+.session-art{width:110px;height:110px;object-fit:contain;background:#0a1220;border:1px solid var(--line);border-radius:16px;padding:8px}
+.session-title{font-size:1.8rem;line-height:1.1;margin:0}
+.session-clock{font-size:3.4rem;font-weight:950;text-align:center;letter-spacing:.03em;margin:18px 0 4px;font-variant-numeric:tabular-nums}
+.session-state{text-align:center;color:var(--muted);font-weight:800;margin-bottom:14px}
+.session-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.session-controls button{min-height:58px}
+.session-player{display:grid;grid-template-columns:1fr 110px auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.session-player .winner-toggle.selected{background:linear-gradient(135deg,#b45309,#f59e0b);color:#111827;border-color:transparent}
+.session-player .remove-player{padding:10px 12px}
+.session-coop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.session-coop button.selected{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+.session-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.session-resume{margin:12px 0}
+@media(max-width:640px){.session-head{grid-template-columns:76px 1fr}.session-art{width:76px;height:76px}.session-title{font-size:1.35rem}.session-clock{font-size:2.7rem}.session-controls,.session-actions{grid-template-columns:1fr}.session-player{grid-template-columns:1fr 88px}.session-player .winner-toggle,.session-player .remove-player{width:100%}}
+</style>
 </head>
 <body>
 <main class="shell">
@@ -241,7 +262,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
     </div>
 
     <div class="decision-grid">
-      <button id="play" class="play">✓ CHOOSE THIS GAME</button>
+      <button id="play" class="play">✓ CHOOSE THIS GAME</button><button id="startPlayingCurrent" class="primary" type="button">▶ START PLAYING</button>
        
       <button id="pass" class="pass">◷ NOT TONIGHT</button><button id="passSnooze" class="pass">⏸ PASS FOR NOW — UNTIL TUESDAY</button>
     </div>
@@ -469,6 +490,39 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </div>
  
 </section>
+
+<div id="sessionResume" class="card session-resume hidden"><div class="row between"><span><strong>▶ Game in progress:</strong> <span id="sessionResumeName"></span></span><span class="row"><button id="sessionResumeBtn" class="play" type="button">Resume session</button><button id="sessionDiscardBtn" class="danger" type="button">Discard</button></span></div></div>
+<div id="playSession" class="session-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sessionGameName">
+ <div class="session-card">
+  <div class="session-head"><img id="sessionArt" class="session-art" alt="Game artwork"><div><div class="pick-kicker">Now playing</div><h2 id="sessionGameName" class="session-title"></h2><div id="sessionGameMeta" class="muted small" style="margin-top:6px"></div></div></div>
+  <div id="sessionClock" class="session-clock">0:00</div>
+  <div id="sessionState" class="session-state">Ready when you are</div>
+  <div class="session-controls">
+   <button id="sessionStartPause" class="play" type="button">▶ Start timer</button>
+   <button id="sessionStop" type="button">■ Stop / finish</button>
+   <button id="sessionClose" type="button">Close (keeps session)</button>
+  </div>
+  <h3 style="margin-top:22px">Players &amp; scores <span class="small muted">(scores optional — point-less games count too)</span></h3>
+  <div id="sessionPlayers"></div>
+  <button id="sessionAddPlayer" type="button" style="width:100%;margin-top:12px">+ Add player</button>
+  <h3 style="margin-top:20px">Co-op result <span class="small muted">(optional)</span></h3>
+  <div class="session-coop">
+   <button type="button" data-coop="" class="selected">Not co-op</button>
+   <button type="button" data-coop="win">🤝 Co-op win</button>
+   <button type="button" data-coop="loss">Co-op loss</button>
+  </div>
+  <div class="grid2">
+   <label class="field"><span>Your rating (optional)</span><select id="sessionRating"><option value="">Not rated</option><option value="5">5 — Loved it</option><option value="4">4 — Really liked it</option><option value="3">3 — Liked it</option><option value="2">2 — It was okay</option><option value="1">1 — Not for me</option></select></label>
+   <label class="field"><span>Duration override, minutes (optional)</span><input id="sessionDurationOverride" type="number" min="1" inputmode="numeric" placeholder="Timer duration"></label>
+  </div>
+  <label class="field" style="margin-top:12px"><span>Notes (optional)</span><textarea id="sessionNotes" placeholder="Memorable moments, house rules…"></textarea></label>
+  <div class="session-actions">
+   <button id="sessionSave" class="primary" type="button">Save play</button>
+   <button id="sessionDiscard" class="danger" type="button">Discard session</button>
+  </div>
+  <div id="sessionStatus" class="status"></div>
+ </div>
+</div>
 <div id="confetti" class="confetti hidden"></div>
 </section>
 </main>
@@ -561,7 +615,7 @@ const WEIGHT_BANDS=[{id:'all',label:'All weights',test:()=>true},{id:'light',lab
 let weightBand='all';
 function weightOf(g){const w=Number(g.weight);return g.weight!=null&&g.weight!==''&&!isNaN(w)&&w>0?w:null}
 function weightLabel(g){const w=weightOf(g);if(w==null)return'No weight yet';const b=WEIGHT_BANDS.find(x=>x.id!=='all'&&x.id!=='none'&&x.test(w));return w.toFixed(2)+' · '+(b?b.label.split(' ')[0].replace('Medium-Light','Medium-Light').replace('Medium-Heavy','Medium-Heavy'):'')}
-function renderWeight(){if(!el.weightList)return;const owned=games.filter(g=>g.owned);el.weightBands.innerHTML=WEIGHT_BANDS.map(b=>{const n=owned.filter(g=>b.test(weightOf(g))).length;return `<button type="button" data-band="${b.id}" class="${weightBand===b.id?'primary':''}" onclick="setWeightBand('${b.id}')">${b.label} (${n})</button>`}).join('');const band=WEIGHT_BANDS.find(b=>b.id===weightBand)||WEIGHT_BANDS[0];const q=(el.weightSearch.value||'').toLowerCase();const list=owned.filter(g=>band.test(weightOf(g))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(weightOf(a)??99)-(weightOf(b)??99)||a.name.localeCompare(b.name));el.weightList.innerHTML=`<div class="small muted" style="margin-bottom:8px">${list.length} game${list.length===1?'':'s'}${list.length>200?' (showing first 200)':''}</div>`+list.slice(0,200).map(g=>`<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.min_players?g.min_players+'–'+g.max_players+' players • ':''}${g.max_play_time||'?'} min • ${g.num_plays||0} BGG plays</div></span><span class="badge">${weightLabel(g)}</span><button onclick="openGame('${g.id}')">Open</button></div>`).join('')}
+function renderWeight(){if(!el.weightList)return;const owned=games.filter(g=>g.owned);el.weightBands.innerHTML=WEIGHT_BANDS.map(b=>{const n=owned.filter(g=>b.test(weightOf(g))).length;return `<button type="button" data-band="${b.id}" class="${weightBand===b.id?'primary':''}" onclick="setWeightBand('${b.id}')">${b.label} (${n})</button>`}).join('');const band=WEIGHT_BANDS.find(b=>b.id===weightBand)||WEIGHT_BANDS[0];const q=(el.weightSearch.value||'').toLowerCase();const list=owned.filter(g=>band.test(weightOf(g))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(weightOf(a)??99)-(weightOf(b)??99)||a.name.localeCompare(b.name));el.weightList.innerHTML=`<div class="small muted" style="margin-bottom:8px">${list.length} game${list.length===1?'':'s'}${list.length>200?' (showing first 200)':''}</div>`+list.slice(0,200).map(g=>`<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.min_players?g.min_players+'–'+g.max_players+' players • ':''}${g.max_play_time||'?'} min • ${g.num_plays||0} BGG plays</div></span><span class="badge">${weightLabel(g)}</span><span class="row"><button class="play" onclick="startPlaying('${g.id}')">▶ Start</button><button onclick="openGame('${g.id}')">Open</button></span></div>`).join('')}
 window.setWeightBand=id=>{weightBand=id;renderWeight()};
   function renderCollection(){const q=(el.collectionSearch.value||'').toLowerCase();const pf=el.collectionPlays?el.collectionPlays.value:'';const pl=el.collectionPlayers?el.collectionPlayers.value:'';const tm=el.collectionTime?Number(el.collectionTime.value):0;const band=WEIGHT_BANDS.find(b=>b.id===(el.collectionWeight?el.collectionWeight.value:'all'))||WEIGHT_BANDS[0];const ty=el.collectionType?el.collectionType.value:'';const sort=el.collectionSort?el.collectionSort.value:'name';
 const playsOk=g=>{const n=Number(g.num_plays)||0;if(!pf)return true;if(pf==='0')return n===0;if(pf==='1')return n===1;if(pf==='2-4')return n>=2&&n<=4;if(pf==='5-9')return n>=5&&n<=9;return n>=10};
@@ -573,7 +627,7 @@ const byName=(a,b)=>a.name.localeCompare(b.name);
 const sorters={'name':byName,'plays-desc':(a,b)=>(Number(b.num_plays)||0)-(Number(a.num_plays)||0)||byName(a,b),'plays-asc':(a,b)=>(Number(a.num_plays)||0)-(Number(b.num_plays)||0)||byName(a,b),'weight-asc':(a,b)=>(weightOf(a)??99)-(weightOf(b)??99)||byName(a,b),'weight-desc':(a,b)=>(weightOf(b)??-1)-(weightOf(a)??-1)||byName(a,b),'time-asc':(a,b)=>(Number(a.max_play_time)||9999)-(Number(b.max_play_time)||9999)||byName(a,b),'time-desc':(a,b)=>(Number(b.max_play_time)||0)-(Number(a.max_play_time)||0)||byName(a,b),'year-desc':(a,b)=>(Number(b.year_published)||0)-(Number(a.year_published)||0)||byName(a,b)};
 list.sort(sorters[sort]||byName);
 if(el.collectionCount)el.collectionCount.textContent=list.length+' game'+(list.length===1?'':'s')+' match'+(list.length>200?' — showing first 200':'');
-el.collectionList.innerHTML=list.slice(0,200).map(g=>{const shelf=(g.comment||'').match(/\b([A-Za-z]-[A-Za-z0-9]-\d+)\b/);return `<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.num_plays||0} BGG plays • ${g.min_players?g.min_players+'–'+g.max_players+' players • ':''}${g.max_play_time||'?'} min • Weight ${weightLabel(g)}${shelf?' • Shelf '+shelf[1].toUpperCase():''}${costPerPlayLabel(g)}</div> </span><button onclick="openGame('${g.id}')">Open</button></div>`}).join('')||'<p class="muted">No games match those filters.</p>'}
+el.collectionList.innerHTML=list.slice(0,200).map(g=>{const shelf=(g.comment||'').match(/\b([A-Za-z]-[A-Za-z0-9]-\d+)\b/);return `<div class="game-row"><span><strong style="cursor:pointer" onclick="openGame('${g.id}')">${esc(decodeEntities(g.name))}</strong><div class="small muted">${g.num_plays||0} BGG plays • ${g.min_players?g.min_players+'–'+g.max_players+' players • ':''}${g.max_play_time||'?'} min • Weight ${weightLabel(g)}${shelf?' • Shelf '+shelf[1].toUpperCase():''}${costPerPlayLabel(g)}</div> </span><span class="row"><button class="play" onclick="startPlaying('${g.id}')">▶ Start</button><button onclick="openGame('${g.id}')">Open</button></span></div>`}).join('')||'<p class="muted">No games match those filters.</p>'}
 window.openGame=id=>{const g=games.find(x=>String(x.id)===String(id));if(!g)return;current=g;showGame(g);document.querySelector('[data-tab="tonight"]').click()}
 let lastSyncResult='';function renderSyncStatus(){if(!el.lastSyncAt)return;const owned=games.filter(g=>g.owned);const base=owned.filter(g=>!String(g.item_type).includes('expansion'));const times=games.map(g=>g.detail_synced_at||g.updated_at).filter(Boolean).map(d=>new Date(d)).filter(d=>!isNaN(d));const last=times.length?new Date(Math.max(...times)):null;el.lastSyncAt.textContent=last?last.toLocaleString():'Not synced yet';el.syncOwnedCount.textContent=owned.length;el.syncBaseCount.textContent=base.length;el.lastSyncResult.textContent='Last sync result: '+(lastSyncResult||(last?('Last sync '+last.toLocaleString()+' — '+owned.length+' owned games loaded from the database.'):'Not synced yet'));const snapLast=snapshots.length?new Date(snapshots[snapshots.length-1].recorded_at):null;const syncLast=snapLast&&!isNaN(snapLast)?snapLast:last;const stale=!syncLast||(Date.now()-syncLast.getTime()>3*86400000);if(el.staleSyncWarning){el.staleSyncWarning.classList.toggle('hidden',!stale);if(stale)el.staleSyncWarning.textContent='Your collection data may be stale — the last good sync was '+(syncLast?syncLast.toLocaleString():'never')+'. Run Sync Now to refresh it.';}}function renderHealth(){const owned=games.filter(g=>g.owned),played=owned.filter(g=>Number(g.num_plays)>0||plays.some(p=>p.game_id===g.id)) ,recent=plays.filter(p=>Date.now()-new Date(p.played_at)<30*86400000).length;const playedP=owned.length?Math.round(played.length/owned.length*100):0 ;const health=Math.round(playedP*.8+Math.min(100,recent*5)*.2);el.healthScore.textContent=el.healthScoreMini.textContent=health+'%';el.playedPct.textContent=playedP+'%';el.recentPlays.textContent=recent; el.healthFill.style.width=health+'%';const unplayed=owned.length-played.length;el.healthWarnings.innerHTML=`<div class="reason">${unplayed} games have no recorded play.</div> <div class="reason">${owned.filter(g=>!g.max_play_time).length} games lack play-time data.</div>`;el.healthChallenge.innerHTML=unplayed?`<strong>Unplayed challenge:</strong><p class="muted" style="margin-top:8px">Play ${Math.min(5,unplayed)} unplayed games before your next collection purchase.</p>`:`<strong>Replay challenge:</strong><p class="muted" style="margin-top:8px">Revisit a favorite you have not logged recently.</p>`;const avg=owned.filter(g=>g.weight).reduce((a,g)=>a+Number(g.weight),0)/(owned.filter(g=>g.weight).length||1);el.statsDetail.innerHTML=`<div class="grid3"><div class="stat"><strong>${owned.length}</strong><span>Total owned</span></div><div class="stat"><strong>${avg.toFixed(2)}</strong><span>Average weight</span></div><div class="stat"><strong>${plays.length}</strong><span>App plays logged</span></div></div>`}
 function renderHistory(){const by=new Map(games.map(g=>[g.id,g.name]));el.playHistory.innerHTML=plays.length?plays.slice(0,100).map(p=>{const details=[p.player_count?`${p.player_count} players`:'',p.duration_minutes?`${p.duration_minutes} min`:'',p.rating?`${'★'.repeat(p.rating)}`:''].filter(Boolean).join(' • ');return `<div class="history-item"><span><strong>${esc(decodeEntities(by.get(p.game_id)||p.game_name||'Game'))}</strong>${details?`<div class="small muted">${details}</div>`:''}${p.winner_name?`<div class="small">🏆 Winner: ${esc(p.winner_name)}</div>`:''}${p.notes?`<div class="small">${esc(p.notes)}</div>`:''}</span><span>${new Date(p.played_at).toLocaleDateString()}</span></div>`}).join(''):'No plays logged.';el.passHistory.innerHTML=passes.length?passes.slice(0,100).map(p=>`<div class="history-item"><span>${esc(decodeEntities(by.get(p.game_id)||'Game'))}${p.snoozed_until?' · Snoozed until '+new Date(p.snoozed_until).toLocaleDateString():''}</span><span>${new Date(p.created_at).toLocaleDateString()}</span></div>`).join(''):'No passes yet.'}
@@ -1626,5 +1680,47 @@ el.testCollectionSync.onclick=testCollectionSync;
 el.clearAppCache.onclick=clearAppCache;
 el.art.onerror=()=>{el.art.style.display='none'};
 sb.auth.getSession().then(({data})=>{if(data.session){if(isRecovery)return showResetForm();enterApp(data.session.user)}});drawWheel();
+
+/* v10.28 Start Playing session screen: pick a game anywhere, run a
+   start/pause/stop timer, optional scores + winner toggles (point-less
+   games work), co-op win/loss, then save one play with participants.
+   In-progress state persists in localStorage across reloads. */
+const SESSION_KEY='hm-play-session-v1';
+let playSession=null,sessionTick=null;
+function sessionElapsedMs(){if(!playSession)return 0;return (playSession.elapsedMs||0)+(playSession.runningSince?Date.now()-playSession.runningSince:0)}
+function sessionFmt(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(sec).padStart(2,'0')}
+function sessionPersist(){try{if(playSession)localStorage.setItem(SESSION_KEY,JSON.stringify(playSession));else localStorage.removeItem(SESSION_KEY)}catch(e){}renderSessionResume()}
+function sessionLoad(){try{const raw=localStorage.getItem(SESSION_KEY);if(raw){playSession=JSON.parse(raw);if(!playSession||!playSession.gameId)playSession=null}}catch(e){playSession=null}renderSessionResume()}
+function renderSessionResume(){const bar=$('sessionResume');if(!bar)return;const show=!!playSession&&$('playSession').classList.contains('hidden');bar.classList.toggle('hidden',!show);if(show)$('sessionResumeName').textContent=decodeEntities(playSession.gameName||'Game')+' · '+sessionFmt(sessionElapsedMs())+(playSession.runningSince?' · timer running':'')}
+function sessionSyncFromInputs(){if(!playSession)return;document.querySelectorAll('[data-session-player]').forEach((row,i)=>{const p=playSession.players[i];if(!p)return;p.name=row.querySelector('.sp-name').value;p.score=row.querySelector('.sp-score').value});playSession.notes=$('sessionNotes').value;playSession.rating=$('sessionRating').value;playSession.durationOverride=$('sessionDurationOverride').value}
+function renderSessionPlayers(){const wrap=$('sessionPlayers');wrap.innerHTML=playSession.players.map((p,i)=>`<div class="session-player" data-session-player="${i}"><input class="sp-name" value="${esc(p.name)}" placeholder="Player name" autocomplete="off" aria-label="Player name"><input class="sp-score" value="${esc(p.score??'')}" placeholder="Score" inputmode="decimal" aria-label="Score (optional)"><button type="button" class="winner-toggle ${p.winner?'selected':''}" onclick="sessionToggleWinner(${i})">${p.winner?'👑 Winner':'Winner?'}</button><button type="button" class="remove-player" onclick="sessionRemovePlayer(${i})" aria-label="Remove player">✕</button></div>`).join('');wrap.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{sessionSyncFromInputs();sessionPersist()})}
+function renderSession(){if(!playSession)return;const g=games.find(x=>String(x.id)===String(playSession.gameId));$('sessionGameName').textContent=decodeEntities(playSession.gameName||(g&&g.name)||'Game');const art=playSession.art||(g&&(g.image_url||g.thumbnail_url));const img=$('sessionArt');if(art){img.src=art;img.style.display='block'}else img.style.display='none';$('sessionGameMeta').textContent=g?[g.min_players?g.min_players+'–'+g.max_players+' players':'',g.max_play_time?g.max_play_time+' min':''].filter(Boolean).join(' • '):'';$('sessionNotes').value=playSession.notes||'';$('sessionRating').value=playSession.rating||'';$('sessionDurationOverride').value=playSession.durationOverride||'';document.querySelectorAll('[data-coop]').forEach(b=>b.classList.toggle('selected',(playSession.coop||'')===b.dataset.coop));renderSessionPlayers();sessionRenderClock()}
+function sessionRenderClock(){if(!playSession)return;$('sessionClock').textContent=sessionFmt(sessionElapsedMs());const running=!!playSession.runningSince,started=sessionElapsedMs()>0;$('sessionState').textContent=running?'Timer running':(playSession.finished?'Finished — add scores, then Save play':started?'Paused':'Ready when you are');$('sessionStartPause').textContent=running?'⏸ Pause':started?'▶ Resume':'▶ Start timer';renderSessionResume()}
+function sessionOpen(){if(!playSession)return;renderSession();$('playSession').classList.remove('hidden');renderSessionResume();clearInterval(sessionTick);sessionTick=setInterval(sessionRenderClock,500);sessionRenderClock()}
+function sessionClose(){sessionSyncFromInputs();sessionPersist();$('playSession').classList.add('hidden');clearInterval(sessionTick);renderSessionResume()}
+window.startPlaying=id=>{const g=games.find(x=>String(x.id)===String(id));if(!g)return;if(playSession&&String(playSession.gameId)!==String(g.id)&&!confirm('A session for '+decodeEntities(playSession.gameName||'another game')+' is in progress. Discard it and start '+decodeEntities(g.name)+'?'))return;if(!playSession||String(playSession.gameId)!==String(g.id)){playSession={gameId:g.id,gameName:g.name,art:g.image_url||g.thumbnail_url||'',players:[{name:'Seth',score:'',winner:false},{name:'Mia',score:'',winner:false}],coop:'',notes:'',rating:'',durationOverride:'',elapsedMs:0,runningSince:null,finished:false,date:new Date().toLocaleDateString('en-CA')};sessionPersist()}sessionOpen()};
+window.sessionToggleWinner=i=>{sessionSyncFromInputs();playSession.players[i].winner=!playSession.players[i].winner;sessionPersist();renderSessionPlayers()};
+window.sessionRemovePlayer=i=>{sessionSyncFromInputs();playSession.players.splice(i,1);if(!playSession.players.length)playSession.players.push({name:'',score:'',winner:false});sessionPersist();renderSessionPlayers()};
+function sessionStartPause(){if(!playSession)return;sessionSyncFromInputs();if(playSession.runningSince){playSession.elapsedMs=sessionElapsedMs();playSession.runningSince=null}else{playSession.runningSince=Date.now();playSession.finished=false}sessionPersist();sessionRenderClock()}
+function sessionStop(){if(!playSession)return;sessionSyncFromInputs();playSession.elapsedMs=sessionElapsedMs();playSession.runningSince=null;playSession.finished=true;sessionPersist();sessionRenderClock();status($('sessionStatus'),'Timer stopped at '+sessionFmt(playSession.elapsedMs)+'. Add scores/winners if you like, then Save play.','ok')}
+async function sessionSave(){if(!playSession)return;sessionSyncFromInputs();const g=games.find(x=>String(x.id)===String(playSession.gameId));const players=playSession.players.map(p=>({name:String(p.name||'').trim(),score:String(p.score??'').trim(),winner:!!p.winner})).filter(p=>p.name);if(!players.length)return status($('sessionStatus'),'Add at least one player name.','error');const override=num(playSession.durationOverride);const duration=override&&override>0?Math.round(override):Math.max(1,Math.round(sessionElapsedMs()/60000));const coop=playSession.coop||'';const winners=coop==='win'?players.map(p=>p.name):players.filter(p=>p.winner).map(p=>p.name);const noteBits=[];if(coop)noteBits.push(coop==='win'?'Co-op win':'Co-op loss');if(String(playSession.notes||'').trim())noteBits.push(String(playSession.notes).trim());const date=playSession.date||new Date().toLocaleDateString('en-CA');const playedAt=new Date(date+'T12:00:00').toISOString();const btn=$('sessionSave');btn.disabled=true;status($('sessionStatus'),'Saving play…');
+ const playRow={household_id:householdId,game_id:playSession.gameId,logged_by:user.id,player_count:players.length,duration_minutes:duration,rating:num(playSession.rating),notes:noteBits.join('\n')||null,played_at:playedAt,winner_name:winners.length?winners.join(', '):null};
+ let res=await sb.from('game_plays').insert({...playRow,source:'manual',game_name:playSession.gameName,quantity:1}).select('id').single();
+ if(res.error)res=await sb.from('game_plays').insert(playRow).select('id').single();
+ if(res.error||!res.data){btn.disabled=false;return status($('sessionStatus'),'Could not save the play: '+((res.error&&res.error.message)||'no row returned'),'error')}
+ const playId=res.data.id;
+ const rows=players.map((p,i)=>{const n=num(p.score);return{household_id:householdId,play_id:playId,player_name:p.name,score:n,score_text:p.score||null,is_winner:coop==='win'?true:(coop==='loss'?false:p.winner),start_position:i+1}});
+ let partRes=await sb.from('game_play_participants').insert(rows);
+ if(partRes.error){await sb.from('game_plays').delete().eq('id',playId).eq('household_id',householdId);btn.disabled=false;return status($('sessionStatus'),'Could not save players/scores, so the play was rolled back: '+partRes.error.message,'error')}
+ const verify=await sb.from('game_plays').select('id,duration_minutes,player_count,winner_name').eq('id',playId).eq('household_id',householdId).single();
+ const verifyParts=await sb.from('game_play_participants').select('player_name,score_text,is_winner').eq('play_id',playId).eq('household_id',householdId);
+ if(verify.error||verifyParts.error||(verifyParts.data||[]).length!==players.length){btn.disabled=false;return status($('sessionStatus'),'Play saved but read-back verification failed — check the Plays tab before saving again.','error')}
+ await sb.from('game_night_queue').delete().eq('household_id',householdId).eq('game_id',playSession.gameId);
+ playSession=null;sessionPersist();btn.disabled=false;$('playSession').classList.add('hidden');clearInterval(sessionTick);
+ await loadAll();const tab=document.querySelector('[data-tab="plays"]');if(tab)tab.click();
+ status(el.playsSyncStatus,'Saved '+decodeEntities((g&&g.name)||'game')+' — '+duration+' min, '+players.length+' players'+(winners.length?', winner: '+winners.join(', '):'')+'.','ok');}
+function sessionDiscard(){if(!playSession)return;if(!confirm('Discard this session without logging it?'))return;playSession=null;sessionPersist();$('playSession').classList.add('hidden');clearInterval(sessionTick);renderSessionResume()}
+(function initPlaySession(){sessionLoad();const cur=$('startPlayingCurrent');if(cur)cur.onclick=()=>{if(current)startPlaying(current.id)};$('sessionStartPause').onclick=sessionStartPause;$('sessionStop').onclick=sessionStop;$('sessionClose').onclick=sessionClose;$('sessionSave').onclick=sessionSave;$('sessionDiscard').onclick=sessionDiscard;$('sessionResumeBtn').onclick=sessionOpen;$('sessionDiscardBtn').onclick=sessionDiscard;$('sessionAddPlayer').onclick=()=>{if(!playSession)return;sessionSyncFromInputs();playSession.players.push({name:'',score:'',winner:false});sessionPersist();renderSessionPlayers()};document.querySelectorAll('[data-coop]').forEach(b=>b.onclick=()=>{if(!playSession)return;sessionSyncFromInputs();playSession.coop=b.dataset.coop;sessionPersist();renderSession()});['sessionNotes','sessionRating','sessionDurationOverride'].forEach(id=>{$(id).oninput=()=>{sessionSyncFromInputs();sessionPersist()}});setInterval(renderSessionResume,30000)})();
+
 </script>
 </body></html>
