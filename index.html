@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.29</title>
+<title>The Howling Meeple Companion v10.29.1</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -1685,7 +1685,8 @@ sb.auth.getSession().then(({data})=>{if(data.session){if(isRecovery)return showR
 
 /* v10.29 BGG auto-sync */
 let bggConnected=false,bggConnectedUser=null;
-async function bggSyncCall(body){const{data,error}=await sb.functions.invoke('sync-play-to-bgg',{body:{householdId,...body}});if(error)throw new Error(error.message);if(data&&data.error&&body.action==='connect')throw new Error(data.error);return data}
+async function invokeErrorMessage(error){try{const ctx=error&&error.context;if(ctx&&typeof ctx.text==='function'){const t=await (typeof ctx.clone==='function'?ctx.clone():ctx).text();if(t){try{const j=JSON.parse(t);if(j&&(j.error||j.message))return String(j.error||j.message)}catch(e){}return t.slice(0,300)}}}catch(e){}return (error&&error.message)||'Request failed'}
+async function bggSyncCall(body){const{data,error}=await sb.functions.invoke('sync-play-to-bgg',{body:{householdId,...body}});if(error)throw new Error(await invokeErrorMessage(error));if(data&&data.error&&body.action==='connect')throw new Error(data.error);return data}
 async function refreshBggConnect(){try{const d=await bggSyncCall({action:'status'});bggConnected=!!d.connected;bggConnectedUser=d.username||null}catch(e){bggConnected=false}const st=$('bggConnectState');if(st)st.innerHTML=bggConnected?('✅ Connected to BGG as <strong>'+esc(bggConnectedUser)+'</strong> — saved plays auto-sync.'):'Not connected — saved plays stay in the app only.';const dc=$('bggDisconnectBtn');if(dc)dc.classList.toggle('hidden',!bggConnected);const u=$('bggConnectUser');if(u&&bggConnectedUser&&!u.value)u.value=bggConnectedUser}
 async function syncPlayToBgg(playId){if(!playId)return'';try{const d=await bggSyncCall({action:'sync',playId});if(d.status==='synced')return' Synced to BGG ✓';if(d.status==='skipped')return'';return' Queued for BGG — will retry from the Plays tab.'}catch(e){return' Queued for BGG — will retry from the Plays tab.'}}
 window.retryBggSync=async id=>{const d=await bggSyncCall({action:'sync',playId:id}).catch(e=>({status:'failed',error:e.message}));await loadAll();status(el.playsSyncStatus,d.status==='synced'?'Synced to BGG ✓':'Still queued — '+(d.error||'try again later'),d.status==='synced'?'ok':'error')};
