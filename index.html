@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.35.1</title>
+<title>The Howling Meeple Companion v10.36</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -281,9 +281,13 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <button type="button" class="side-sub" data-side="weight">⚖️ Weight</button>
 <button type="button" class="side-sub" data-side="health">❤️ Collection Health</button>
 <button type="button" class="side-sub" data-side="history">🕘 History</button>
-<button type="button" class="side-sub" data-side="plays">🎲 Plays</button>
 <button type="button" class="side-sub" data-side="timer">⏱️ Timer</button>
 <button type="button" class="side-sub" data-side="ranking">🏆 Ranking</button>
+<div class="side-group">📊 Stats</div>
+<button type="button" data-side="plays">🎲 Plays</button>
+<button type="button" class="side-sub" data-side="playerstats">👥 Player Stats</button>
+<button type="button" class="side-sub" data-side="yearstats">📅 Year Stats</button>
+<button type="button" class="side-sub" data-side="challenges">🏆 Challenges</button>
 <div class="side-group">Household</div>
 <button type="button" data-side="settings">⚙️ Settings</button>
 </aside>
@@ -302,9 +306,14 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <button type="button" class="more-item" data-goto="weight"><span class="more-icon">⚖️</span><span class="more-text"><span class="more-label">Weight</span><span class="more-desc">Browse by complexity, light to heavy</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="health"><span class="more-icon">❤️</span><span class="more-text"><span class="more-label">Collection Health</span><span class="more-desc">Duplicates, unplayed pile, burn-down</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="history"><span class="more-icon">🕘</span><span class="more-text"><span class="more-label">History</span><span class="more-desc">Play history and pass history</span></span><span class="more-chev">›</span></button>
-<button type="button" class="more-item" data-goto="plays"><span class="more-icon">🎲</span><span class="more-text"><span class="more-label">Plays</span><span class="more-desc">Challenges, player stats, year card</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="timer"><span class="more-icon">⏱️</span><span class="more-text"><span class="more-label">Timer</span><span class="more-desc">Countdown, turn timer and stopwatch</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="ranking"><span class="more-icon">🏆</span><span class="more-text"><span class="more-label">Ranking</span><span class="more-desc">Box-art Elo — which game wins?</span></span><span class="more-chev">›</span></button>
+</div>
+<h3 style="margin:18px 0 8px">📊 Stats</h3><div class="more-list">
+<button type="button" class="more-item" data-goto="plays"><span class="more-icon">🎲</span><span class="more-text"><span class="more-label">Plays</span><span class="more-desc">Play history only</span></span><span class="more-chev">›</span></button>
+<button type="button" class="more-item" data-goto="playerstats"><span class="more-icon">👥</span><span class="more-text"><span class="more-label">Player Stats</span><span class="more-desc">Wins and records by player, by year</span></span><span class="more-chev">›</span></button>
+<button type="button" class="more-item" data-goto="yearstats"><span class="more-icon">📅</span><span class="more-text"><span class="more-label">Year Stats</span><span class="more-desc">Year in Games shareable card</span></span><span class="more-chev">›</span></button>
+<button type="button" class="more-item" data-goto="challenges"><span class="more-icon">🏆</span><span class="more-text"><span class="more-label">Challenges</span><span class="more-desc">Goals, badges and expiry</span></span><span class="more-chev">›</span></button>
 </div>
 <h3 style="margin:18px 0 8px">Household</h3><div class="more-list">
 <button type="button" class="more-item" data-goto="settings"><span class="more-icon">⚙️</span><span class="more-text"><span class="more-label">Settings</span><span class="more-desc">Sync, BGG connect and household</span></span><span class="more-chev">›</span></button>
@@ -456,7 +465,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 
 <section id="tab-collection" class="tab-panel hidden">
 <div class="card"><h2>📚 Collection</h2><div class="collection-subnav" aria-label="Collection sections">
-<button type="button" data-goto="weight">⚖️ Weight</button><button type="button" data-goto="health">❤️ Health</button><button type="button" data-goto="history">🕘 History</button><button type="button" data-goto="plays">🎲 Plays</button><button type="button" data-goto="timer">⏱️ Timer</button><button type="button" data-goto="ranking">🏆 Ranking</button>
+<button type="button" data-goto="weight">⚖️ Weight</button><button type="button" data-goto="health">❤️ Health</button><button type="button" data-goto="history">🕘 History</button><button type="button" data-goto="timer">⏱️ Timer</button><button type="button" data-goto="ranking">🏆 Ranking</button>
 </div><input id="collectionSearch" placeholder="Search your collection">
 <div class="grid3" style="margin-top:12px">
 <label class="field"><span>Plays</span><select id="collectionPlays"><option value="">Any plays</option><option value="0">Unplayed (0)</option><option value="1">Played once</option><option value="2-4">2–4 plays</option><option value="5-9">5–9 plays</option><option value="10+">10+ plays</option></select></label>
@@ -484,7 +493,22 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="tab-history" class="tab-panel hidden"><div class="card"><h2>Play History</h2><div id="playHistory">No plays logged.</div></div><div class="card"><h2>Pass History</h2><div id="passHistory">No passes yet.</div></div></section>
 
 <section id="tab-plays" class="tab-panel hidden">
+<div class="card"><h2>Plays</h2>
+<div class="grid4 plays-stats"><div class="stat"><strong id="playsTotalPlays">—</strong><span>Total plays</span></div><div class="stat"><strong id="playsDistinctGames">—</strong><span>Distinct games</span></div><div class="stat"><strong id="playsThisYear">—</strong><span>Plays this year</span></div><div class="stat"><strong id="playsDistinctPlayers">—</strong><span>Distinct players</span></div></div>
+<div class="plays-filters"><input id="playsSearch" placeholder="Search by game or player"><select id="playsYear"><option value="">All years</option></select></div>
+<div id="playsList" class="muted">No plays yet. Sync your BGG plays in Settings.</div>
+</div>
+</section>
+
+<section id="tab-playerstats" class="tab-panel hidden">
+<div class="card"><h2>Player Stats</h2><div class="player-stats-controls"><label class="field"><span>Year</span><select id="playerStatsYear" aria-label="Year for player stats"><option value="">All years</option></select></label></div><div id="playerStats" class="muted">Loading player stats…</div></div>
+</section>
+
+<section id="tab-yearstats" class="tab-panel hidden">
 <div class="card"><h2>Year Stats Card</h2><p class="muted small">A shareable portrait card from your logged plays. Player and location stats only appear when they were recorded.</p><div class="year-card-controls"><select id="yearCardYear" aria-label="Year for stats card"></select><button id="yearCardShare" class="primary">Share card</button><button id="yearCardDownload">Download PNG</button></div><canvas id="yearCardCanvas" class="year-card-preview" width="1080" height="1350" aria-label="Year stats card preview"></canvas><div id="yearCardSummary" class="small muted" style="margin-top:12px;text-align:center"></div><div id="yearCardStatus" class="status"></div></div>
+</section>
+
+<section id="tab-challenges" class="tab-panel hidden">
 <div class="card"><h2>🏆 Challenges</h2><p class="muted">Progress counts every logged play in the window — BGG-synced and manual alike. Finish one before its end date to earn its badge 🏅; miss the deadline and it expires with no badge.</p><div id="badgeShelf"></div><h3 style="margin:16px 0 4px">🎯 Your challenges</h3><div id="challengesList" class="muted">Loading challenges…</div>
 <div class="challenge-new"><h3>➕ Create a new challenge</h3><p class="muted small" style="margin:0 0 6px">This starts a brand-new challenge — it does not add to the ones above.</p><div class="challenge-form">
 <label class="field"><span>New challenge name</span><input id="challengeName" placeholder="e.g. 2027 Alphabet"></label>
@@ -503,12 +527,6 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </div>
 <div class="row" style="margin-top:12px"><button id="createChallenge" class="primary">➕ Create new challenge</button></div>
 <div id="challengeStatus" class="status"></div></div></div>
-<div class="card"><h2>Player Stats</h2><div class="player-stats-controls"><label class="field"><span>Year</span><select id="playerStatsYear" aria-label="Year for player stats"><option value="">All years</option></select></label></div><div id="playerStats" class="muted">Loading player stats…</div></div>
-<div class="card"><h2>Plays</h2>
-<div class="grid4 plays-stats"><div class="stat"><strong id="playsTotalPlays">—</strong><span>Total plays</span></div><div class="stat"><strong id="playsDistinctGames">—</strong><span>Distinct games</span></div><div class="stat"><strong id="playsThisYear">—</strong><span>Plays this year</span></div><div class="stat"><strong id="playsDistinctPlayers">—</strong><span>Distinct players</span></div></div>
-<div class="plays-filters"><input id="playsSearch" placeholder="Search by game or player"><select id="playsYear"><option value="">All years</option></select></div>
-<div id="playsList" class="muted">No plays yet. Sync your BGG plays in Settings.</div>
-</div>
 </section>
 
 <section id="tab-timer" class="tab-panel hidden">
@@ -1655,7 +1673,7 @@ window.__rankTest={rankEloDelta,pickRankPair,rankPool,rankSeedBonus,rankSeedElo,
 
 const PRIMARY_TABS=['tonight','queue','collection','plays'];
 const MORE_TABS={settings:'Settings'};
-const SUB_TABS={weight:{parent:'collection',label:'⚖️ Weight',back:'← Collection'},health:{parent:'collection',label:'❤️ Collection Health',back:'← Collection'},history:{parent:'collection',label:'🕘 History',back:'← Collection'},timer:{parent:'collection',label:'⏱️ Timer',back:'← Collection'},ranking:{parent:'collection',label:'🏆 Ranking',back:'← Collection'}};
+const SUB_TABS={weight:{parent:'collection',label:'⚖️ Weight',back:'← Collection'},health:{parent:'collection',label:'❤️ Collection Health',back:'← Collection'},history:{parent:'collection',label:'🕘 History',back:'← Collection'},timer:{parent:'collection',label:'⏱️ Timer',back:'← Collection'},ranking:{parent:'collection',label:'🏆 Ranking',back:'← Collection'},playerstats:{parent:'plays',label:'👥 Player Stats',back:'← Plays'},yearstats:{parent:'plays',label:'📅 Year Stats',back:'← Plays'},challenges:{parent:'plays',label:'🏆 Challenges',back:'← Plays'}};
 function showTab(name,opts){if(!document.getElementById('tab-'+name))name='tonight';const primary=PRIMARY_TABS.includes(name)?name:(SUB_TABS[name]?SUB_TABS[name].parent:'more');document.querySelectorAll('.tab').forEach(x=>{const on=x.dataset.tab===primary;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('[data-side]').forEach(x=>{const on=x.dataset.side===name;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+name).classList.remove('hidden');const back=$('moreBack');if(back){const sub=SUB_TABS[name];const sec=sub||Object.prototype.hasOwnProperty.call(MORE_TABS,name);back.classList.toggle('hidden',!sec);if(sec){$('moreBackLabel').textContent=sub?sub.label:MORE_TABS[name];const bb=$('moreBackBtn');bb.textContent=sub?sub.back:'← More';bb.dataset.dest=sub?sub.parent:'more'}}if(name==='ranking'&&typeof refreshRankings==='function')refreshRankings();if(name==='settings'&&typeof refreshBggConnect==='function')refreshBggConnect();if(!opts||!opts.skipHash){try{history.replaceState(null,'','#'+name)}catch(e){}}window.scrollTo({top:0})}
 window.showTab=showTab;
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
