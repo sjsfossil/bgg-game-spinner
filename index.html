@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.34.3</title>
+<title>The Howling Meeple Companion v10.35</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -227,6 +227,42 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
   .more-item{width:100%}
 }
 </style>
+<style>
+/* v10.35 Mia's list: sidebar + goal corner, banner, challenges */
+.goal-mini{position:fixed;top:14px;right:14px;z-index:130;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#312e81,#7c3aed);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:900;font-size:1rem;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.goal-mini small{font-weight:700;opacity:.85}
+.sidebar{display:none}
+.eligible-banner{background:linear-gradient(120deg,#1e1b4b,#581c87 55%,#9d174d);border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:18px 20px;margin:14px 0;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.eligible-banner h2{margin:0 0 4px;font-size:1.35rem}
+.eligible-banner .banner-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.eligible-banner .banner-stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px;text-align:center}
+.eligible-banner .banner-stat strong{display:block;font-size:1.7rem;line-height:1.1}
+.eligible-banner .banner-stat span{font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.9}
+.collection-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.collection-subnav button{padding:9px 14px;border-radius:999px;font-weight:800}
+.challenge-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:#0d1728}
+.challenge-card h3{margin:0;font-size:1.18rem}
+.challenge-meta{font-size:.95rem;margin-top:6px}
+.challenge-count{font-size:1.05rem;margin-top:8px}
+.challenge-new{border:2px dashed var(--accent2);border-radius:16px;padding:18px;margin-top:22px;background:rgba(124,58,237,.08)}
+.challenge-new h3{margin:0 0 4px;font-size:1.2rem}
+.badge-shelf{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.earned-badge{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#92400e,#f59e0b);color:#111827;border-radius:14px;padding:10px 14px;font-weight:900}
+.earned-badge .badge-emoji{font-size:1.6rem}
+.earned-badge small{display:block;font-weight:700}
+@media(min-width:901px){
+  .shell{max-width:none;margin-left:248px;padding-right:28px}
+  #app .tabs{display:none}
+  .sidebar{display:block;position:fixed;left:0;top:0;bottom:0;width:232px;z-index:125;padding:20px 14px;overflow-y:auto;background:rgba(10,15,30,.96);border-right:1px solid var(--line)}
+  .sidebar .side-brand{font-weight:900;font-size:1.05rem;margin:2px 8px 16px;line-height:1.3}
+  .sidebar button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 12px;margin:3px 0;border-radius:12px;background:transparent;border:1px solid transparent;font-weight:800;font-size:1rem}
+  .sidebar button:hover{background:var(--panel2)}
+  .sidebar button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .sidebar .side-group{margin:16px 8px 6px;font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .sidebar .side-sub{margin-left:16px;width:calc(100% - 16px);font-size:.95rem;padding:10px 12px}
+}
+@media(max-width:720px){.eligible-banner .banner-stats{grid-template-columns:repeat(2,1fr)}.goal-mini{top:10px;right:10px;padding:8px 13px;font-size:.92rem}}
+</style>
 </head>
 <body>
 <main class="shell">
@@ -235,6 +271,23 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="authCard" class="card"><h2>Sign in</h2><div class="grid2"><label class="field"><span>Email</span><input id="email" type="email"></label><label class="field"><span>Password</span><input id="password" type="password"></label></div><button id="signIn" class="primary" style="width:100%;margin-top:12px">Sign In</button><button id="signUp" style="width:100%;margin-top:10px">New here? Create account</button><div style="margin-top:12px;text-align:center"><a id="forgotPassword" href="#" style="color:#8b5cf6">Forgot password?</a></div><div id="authStatus" class="status"></div></section><section id="onboardCard" class="card hidden"><h2>Welcome! Set up your household</h2><p class="muted small">Your collection, plays and rankings live in your own household — nobody else can see them. Start fresh with your BoardGameGeek collection, or join a partner's household with an invite code.</p><h3 style="margin-top:18px">Start my household</h3><div class="grid2"><label class="field"><span>Household name</span><input id="onboardName" placeholder="e.g. The Krabbit Household"></label><label class="field"><span>Your BGG username</span><input id="onboardBgg" placeholder="e.g. KRABBIT32" autocomplete="off"></label></div><button id="onboardStart" class="primary" style="width:100%;margin-top:12px">Create household &amp; import my BGG collection</button><h3 style="margin-top:22px">Join with an invite code</h3><div class="grid2"><label class="field"><span>Invite code</span><input id="onboardCode" placeholder="8-character code" autocomplete="off" style="text-transform:uppercase"></label><button id="onboardJoin" style="align-self:end">Join household</button></div><div id="onboardStatus" class="status"></div><div style="margin-top:12px;text-align:center"><a id="onboardSignOut" href="#" style="color:#8b5cf6">Sign out</a></div></section><section id="resetCard" class="card hidden"><h2>Set a new password</h2><label class="field"><span>New password</span><input id="newPassword" type="password"></label><button id="savePassword" class="primary" style="width:100%;margin-top:12px">Save New Password</button><div id="resetStatus" class="status"></div></section>
 
 <section id="app" class="hidden">
+<button type="button" id="goalMini" class="goal-mini" data-goto="tonight" aria-label="2027 goal progress">🎯 <span id="goalMiniText">— / —</span><small>2027 goal</small></button>
+<aside class="sidebar" aria-label="Sidebar">
+<div class="side-brand">🐺 The Howling<br>Meeple</div>
+<button type="button" data-side="tonight">🌙 Tonight</button>
+<button type="button" data-side="queue">📋 Queue <span class="badge" id="sideQueueCount"></span></button>
+<div class="side-group">📚 Collection</div>
+<button type="button" data-side="collection">📚 All games</button>
+<button type="button" class="side-sub" data-side="weight">⚖️ Weight</button>
+<button type="button" class="side-sub" data-side="health">❤️ Collection Health</button>
+<button type="button" class="side-sub" data-side="history">🕘 History</button>
+<button type="button" class="side-sub" data-side="plays">🎲 Plays</button>
+<button type="button" class="side-sub" data-side="timer">⏱️ Timer</button>
+<button type="button" class="side-sub" data-side="ranking">🏆 Ranking</button>
+<div class="side-group">Household</div>
+<button type="button" data-side="settings">⚙️ Settings</button>
+</aside>
+
 <nav class="tabs" aria-label="Main">
 <button class="tab active" data-tab="tonight"><span class="tab-icon">🌙</span>Tonight</button>
 <button class="tab" data-tab="queue"><span class="tab-icon">📋</span>Queue</button>
@@ -244,11 +297,16 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </nav>
 <div id="moreBack" class="more-back hidden"><button type="button" id="moreBackBtn">← More</button><span class="more-back-label" id="moreBackLabel"></span></div>
 <section id="tab-more" class="tab-panel hidden">
-<div class="card"><h2>More</h2><div class="more-list">
+<div class="card"><h2>☰ Menu</h2>
+<h3 style="margin:14px 0 8px">📚 Collection</h3><div class="more-list">
 <button type="button" class="more-item" data-goto="weight"><span class="more-icon">⚖️</span><span class="more-text"><span class="more-label">Weight</span><span class="more-desc">Browse by complexity, light to heavy</span></span><span class="more-chev">›</span></button>
+<button type="button" class="more-item" data-goto="health"><span class="more-icon">❤️</span><span class="more-text"><span class="more-label">Collection Health</span><span class="more-desc">Duplicates, unplayed pile, burn-down</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="history"><span class="more-icon">🕘</span><span class="more-text"><span class="more-label">History</span><span class="more-desc">Play history and pass history</span></span><span class="more-chev">›</span></button>
+<button type="button" class="more-item" data-goto="plays"><span class="more-icon">🎲</span><span class="more-text"><span class="more-label">Plays</span><span class="more-desc">Challenges, player stats, year card</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="timer"><span class="more-icon">⏱️</span><span class="more-text"><span class="more-label">Timer</span><span class="more-desc">Countdown, turn timer and stopwatch</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="ranking"><span class="more-icon">🏆</span><span class="more-text"><span class="more-label">Ranking</span><span class="more-desc">Box-art Elo — which game wins?</span></span><span class="more-chev">›</span></button>
+</div>
+<h3 style="margin:18px 0 8px">Household</h3><div class="more-list">
 <button type="button" class="more-item" data-goto="settings"><span class="more-icon">⚙️</span><span class="more-text"><span class="more-label">Settings</span><span class="more-desc">Sync, BGG connect and household</span></span><span class="more-chev">›</span></button>
 </div></div>
 </section>
@@ -256,6 +314,17 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="tab-tonight" class="tab-panel">
 <div class="card">
 <div class="row between"><div><strong id="accountEmail"></strong><div class="small muted">Shared household connected</div></div><button id="signOut">Sign Out</button></div>
+</div>
+<div class="eligible-banner" id="eligibleBanner">
+<h2>✨ Eligible &amp; unplayed tonight</h2>
+<div class="small" style="opacity:.92">Games matching your filters, ready to spin — plus what's waiting in the queue.</div>
+<div class="banner-stats">
+<div class="banner-stat"><strong id="eligibleCount">—</strong><span>✨ Eligible</span></div>
+<div class="banner-stat"><strong id="unplayedCount">—</strong><span>🌱 Unplayed</span></div>
+<div class="banner-stat"><strong id="queueCountBanner">0</strong><span>📋 In queue</span></div>
+<div class="banner-stat"><strong id="ownedCount">—</strong><span>📚 Owned</span></div>
+</div>
+<div class="small" style="margin-top:10px;opacity:.9">❤️ Collection health: <strong id="healthScoreMini">—</strong></div>
 </div>
 <div class="card goal-card" id="goalCard"></div>
 <div class="card">
@@ -268,9 +337,6 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 </div>
 <div class="row" style="margin-top:12px"><span class="muted" style="font-weight:700">Game night:</span><button type="button" data-preset="tuesday">Tuesday</button><button type="button" data-preset="mia">Mia</button><button type="button" data-preset="family">Family</button><button type="button" data-preset="big">Big table</button></div><div class="filter-switch" style="margin-top:12px"><input id="dizedOnly" type="checkbox"><label for="dizedOnly"><strong>Dized tutorials only</strong><div class="mode-note">Only include games with a Dized tutorial.</div></label></div>
  
-</div>
-<div class="grid4">
-<div class="stat"><strong id="ownedCount">—</strong><span>Owned</span></div><div class="stat"><strong id="eligibleCount">—</strong><span>Eligible</span></div><div class="stat"><strong id="unplayedCount">—</strong><span>Unplayed</span></div><div class="stat"><strong id="healthScoreMini">—</strong><span>Health</span></div>
 </div>
 <div class="card wheel-card">
 <div class="wheel-stage"><div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="620" height="620"></canvas></div></div>
@@ -389,7 +455,9 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="tab-queue" class="tab-panel hidden"><div class="card"><div class="row between"><h2>Game Night Queue</h2><span class="row"><button id="playNextQueue" class="play">Play next in queue</button><button id="clearQueue" class="danger">Clear Queue</button></span></div><div id="queueList" class="muted">No games queued.</div></div></section>
 
 <section id="tab-collection" class="tab-panel hidden">
-<div class="card"><div class="row between"><h2>Collection</h2><button type="button" data-goto="health">❤️ Collection Health ›</button></div><input id="collectionSearch" placeholder="Search your collection">
+<div class="card"><h2>📚 Collection</h2><div class="collection-subnav" aria-label="Collection sections">
+<button type="button" data-goto="weight">⚖️ Weight</button><button type="button" data-goto="health">❤️ Health</button><button type="button" data-goto="history">🕘 History</button><button type="button" data-goto="plays">🎲 Plays</button><button type="button" data-goto="timer">⏱️ Timer</button><button type="button" data-goto="ranking">🏆 Ranking</button>
+</div><input id="collectionSearch" placeholder="Search your collection">
 <div class="grid3" style="margin-top:12px">
 <label class="field"><span>Plays</span><select id="collectionPlays"><option value="">Any plays</option><option value="0">Unplayed (0)</option><option value="1">Played once</option><option value="2-4">2–4 plays</option><option value="5-9">5–9 plays</option><option value="10+">10+ plays</option></select></label>
 <label class="field"><span>Players</span><select id="collectionPlayers"><option value="">Any player count</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option value="8">8+</option></select></label>
@@ -417,8 +485,8 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 
 <section id="tab-plays" class="tab-panel hidden">
 <div class="card"><h2>Year Stats Card</h2><p class="muted small">A shareable portrait card from your logged plays. Player and location stats only appear when they were recorded.</p><div class="year-card-controls"><select id="yearCardYear" aria-label="Year for stats card"></select><button id="yearCardShare" class="primary">Share card</button><button id="yearCardDownload">Download PNG</button></div><canvas id="yearCardCanvas" class="year-card-preview" width="1080" height="1350" aria-label="Year stats card preview"></canvas><div id="yearCardSummary" class="small muted" style="margin-top:12px;text-align:center"></div><div id="yearCardStatus" class="status"></div></div>
-<div class="card"><h2>Challenges</h2><p class="muted small">Progress counts every logged play in the window — BGG-synced and manual alike.</p><div id="challengesList" class="muted">Loading challenges…</div>
-<div class="challenge-form">
+<div class="card"><h2>🏆 Challenges</h2><p class="muted">Progress counts every logged play in the window — BGG-synced and manual alike. Finish one before its end date to earn its badge 🏅; miss the deadline and it expires with no badge.</p><div id="badgeShelf"></div><h3 style="margin:16px 0 4px">🎯 Your challenges</h3><div id="challengesList" class="muted">Loading challenges…</div>
+<div class="challenge-new"><h3>➕ Create a new challenge</h3><p class="muted small" style="margin:0 0 6px">This starts a brand-new challenge — it does not add to the ones above.</p><div class="challenge-form">
 <label class="field"><span>New challenge name</span><input id="challengeName" placeholder="e.g. 2027 Alphabet"></label>
 <label class="field"><span>Type</span><select id="challengeType">
 <option value="alphabet">Alphabet (A–Z)</option>
@@ -433,8 +501,8 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <label class="field"><span>Stale: not played since before</span><input id="challengeBeforeYear" type="number" placeholder="2025"></label>
 <label class="field wide"><span>N×N game list (optional, one per line — blank = auto-pick top games)</span><textarea id="challengeGames" rows="3" placeholder="Leave blank to auto-pick"></textarea></label>
 </div>
-<div class="row" style="margin-top:12px"><button id="createChallenge" class="primary">Create challenge</button></div>
-<div id="challengeStatus" class="status"></div></div>
+<div class="row" style="margin-top:12px"><button id="createChallenge" class="primary">➕ Create new challenge</button></div>
+<div id="challengeStatus" class="status"></div></div></div>
 <div class="card"><h2>Player Stats</h2><div class="player-stats-controls"><label class="field"><span>Year</span><select id="playerStatsYear" aria-label="Year for player stats"><option value="">All years</option></select></label></div><div id="playerStats" class="muted">Loading player stats…</div></div>
 <div class="card"><h2>Plays</h2>
 <div class="grid4 plays-stats"><div class="stat"><strong id="playsTotalPlays">—</strong><span>Total plays</span></div><div class="stat"><strong id="playsDistinctGames">—</strong><span>Distinct games</span></div><div class="stat"><strong id="playsThisYear">—</strong><span>Plays this year</span></div><div class="stat"><strong id="playsDistinctPlayers">—</strong><span>Distinct players</span></div></div>
@@ -602,6 +670,7 @@ function renderGoal(){const c=$('goalCard');if(!c)return;const year=new Date().g
 const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g]));
 const seen=new Set();(plays||[]).forEach(p=>{if(playYear(p)!==String(year))return;const g=(p.game_id!=null&&byId.get(String(p.game_id)))||(p.bgg_object_id!=null&&byBgg.get(String(p.bgg_object_id)))||null;if(g&&String(g.item_type||'').toLowerCase().includes('expansion'))return;seen.add(g&&g.bgg_id!=null?'bgg:'+g.bgg_id:p.game_id!=null?'id:'+p.game_id:p.bgg_object_id!=null?'bgg:'+p.bgg_object_id:'name:'+String(p.game_name||'').toLowerCase())});
 const count=seen.size,remaining=Math.max(0,goal-count),pct=goal?Math.min(100,100*count/goal):0;
+const gm=$('goalMiniText');if(gm)gm.textContent=count+' / '+goal;
 const now=new Date(),start=new Date(year,0,1),doy=Math.floor((now-start)/86400000)+1,daysInYear=((year%4===0&&year%100!==0)||year%400===0)?366:365;
 const expected=goal*doy/daysInYear,diff=count-expected,daysLeft=Math.max(1,daysInYear-doy+1),perWeek=remaining/(daysLeft/7);
 const pace=count>=goal?'🏆 Goal reached!':diff>=0?`✅ ${diff.toFixed(1)} games ahead of pace`:`⚠️ ${Math.abs(diff).toFixed(1)} games behind pace`;
@@ -666,7 +735,7 @@ async function logPlay(){if(!current)return;const playerCount=num(el.completedPl
 function nextTuesday(){const d=new Date();d.setHours(0,0,0,0);let add=(2-d.getDay()+7)%7;if(add===0)add=7;d.setDate(d.getDate()+add);return d;}async function passGame(snooze){if(!current)return;const row={household_id:householdId,user_id:user.id,game_id:current.id,decision:'pass',player_count:num(el.players.value),available_minutes:num(el.time.value)};if(snooze)row.snoozed_until=nextTuesday().toISOString();const {error}=await sb.from('game_decisions').insert(row);if(error)return alert(`Could not save this decision: ${error.message}`);await loadAll();el.result.classList.add('hidden')}
 async function saveTonightSettings(){if(!householdId)return;const payload={household_id:householdId,selection_mode:el.mode.value,game_scope:el.scope.value,player_count:num(el.players.value),available_minutes:num(el.time.value),dized_only:el.dizedOnly.checked,bgg_username:el.bggUsername.value.trim()||null,updated_at:new Date().toISOString()};const {error}=await sb.from('household_settings').upsert(payload,{onConflict:'household_id'});if(error)console.error('Could not save Tonight settings',error)}
 async function addQueue(){if(!current)return;const pos=(queue.at(-1)?.position||0)+1;const {error}=await sb.from('game_night_queue').upsert({household_id:householdId,game_id:current.id,added_by:user.id,position:pos},{onConflict:'household_id,game_id'});if(error)return alert(`Could not add this game to the queue: ${error.message}`);await loadAll()}
-function renderQueue(){if(!queue.length){el.queueList.textContent='No games queued.';el.playNextQueue.disabled=true;return}el.playNextQueue.disabled=false;const by=new Map(games.map(g=>[g.id,g]));el.queueList.innerHTML=queue.map((q,i)=>`<div class="queue-item"><span><strong>${i+1}. ${esc(decodeEntities(by.get(q.game_id)?.name||'Game'))}</strong></span><span><button onclick="moveQueue('${q.id}',-1)" ${i===0?'disabled':''} aria-label="Move up">↑</button> <button onclick="moveQueue('${q.id}',1)" ${i===queue.length-1?'disabled':''} aria-label="Move down">↓</button> <button onclick="removeQueue('${q.id}')">Remove</button></span></div>`).join('')}
+function renderQueue(){const qc=$('queueCountBanner');if(qc)qc.textContent=queue.length;const sq=$('sideQueueCount');if(sq)sq.textContent=queue.length?String(queue.length):'';if(!queue.length){el.queueList.textContent='No games queued.';el.playNextQueue.disabled=true;return}el.playNextQueue.disabled=false;const by=new Map(games.map(g=>[g.id,g]));el.queueList.innerHTML=queue.map((q,i)=>`<div class="queue-item"><span><strong>${i+1}. ${esc(decodeEntities(by.get(q.game_id)?.name||'Game'))}</strong></span><span><button onclick="moveQueue('${q.id}',-1)" ${i===0?'disabled':''} aria-label="Move up">↑</button> <button onclick="moveQueue('${q.id}',1)" ${i===queue.length-1?'disabled':''} aria-label="Move down">↓</button> <button onclick="removeQueue('${q.id}')">Remove</button></span></div>`).join('')}
 window.removeQueue=async id=>{const {error}=await sb.from('game_night_queue').delete().eq('household_id',householdId).eq('id',id);if(error)return alert(`Could not remove this game from the queue: ${error.message}`);await loadAll()};window.moveQueue=async(id,dir)=>{const idx=queue.findIndex(q=>q.id===id);if(idx<0)return;const j=idx+dir;if(j<0||j>=queue.length)return;const a=queue[idx],b=queue[j];const tmp=1000000;const e1=(await sb.from('game_night_queue').update({position:tmp}).eq('household_id',householdId).eq('id',a.id)).error;if(e1)return alert(`Could not move this game in the queue: ${e1.message}`);const e2=(await sb.from('game_night_queue').update({position:a.position}).eq('household_id',householdId).eq('id',b.id)).error;if(e2){alert(`Could not move this game in the queue: ${e2.message}`);await loadAll();return}const e3=(await sb.from('game_night_queue').update({position:b.position}).eq('household_id',householdId).eq('id',a.id)).error;if(e3){alert(`Could not move this game in the queue: ${e3.message}`);await loadAll();return}await loadAll()};window.playNextInQueue=async()=>{if(!queue.length)return;const first=queue[0];const game=games.find(g=>g.id===first.game_id);if(!game)return alert('That queued game is no longer in the collection.');const {error}=await sb.from('game_night_queue').delete().eq('household_id',householdId).eq('id',first.id);if(error)return alert(`Could not play the next queued game: ${error.message}`);await loadAll();window.openGame(first.game_id)};
 const WEIGHT_BANDS=[{id:'all',label:'All weights',test:()=>true},{id:'light',label:'Light <2.0',test:w=>w!=null&&w<2},{id:'medlight',label:'Medium-Light 2.0–2.5',test:w=>w>=2&&w<2.5},{id:'medium',label:'Medium 2.5–3.0',test:w=>w>=2.5&&w<3},{id:'medheavy',label:'Medium-Heavy 3.0–3.5',test:w=>w>=3&&w<3.5},{id:'heavy',label:'Heavy 3.5+',test:w=>w>=3.5},{id:'none',label:'No weight yet',test:w=>w==null}];
 let weightBand='all';
@@ -1063,32 +1132,65 @@ async function fetchChallenges(){
   }catch(e){challenges=[];challengesError=e.message||String(e)}
 }
 function challengeTypeLabel(type){
-  return {alphabet:'Alphabet',new_to_me:'New-to-me',nxn:'N×N',replay_stale:'Replay stale games',total_plays:'Total plays'}[type]||type;
+  return {alphabet:'🔤 Alphabet',new_to_me:'🌱 New-to-me',nxn:'🔢 N×N',replay_stale:'🕸️ Replay stale games',total_plays:'🎲 Total plays'}[type]||type;
+}
+function challengeEmoji(type){
+  return {alphabet:'🔤',new_to_me:'🌱',nxn:'🔢',replay_stale:'🕸️',total_plays:'🎲'}[type]||'🏆';
+}
+/* v10.35 badges: earned badges persist per household in localStorage
+   (no DB migration needed); keyed by challenge id so awarding is
+   idempotent and a badge survives the challenge expiring/deleting. */
+function loadBadges(){try{return JSON.parse(localStorage.getItem('hm-badges-'+(householdId||''))||'[]')}catch(e){return[]}}
+function awardBadge(c){
+  const badges=loadBadges();
+  if(badges.some(b=>String(b.id)===String(c.id)))return badges;
+  badges.push({id:c.id,name:c.name,type:c.type,emoji:challengeEmoji(c.type),earned_on:new Date().toISOString().slice(0,10)});
+  try{localStorage.setItem('hm-badges-'+(householdId||''),JSON.stringify(badges))}catch(e){}
+  return badges;
+}
+function renderBadgeShelf(badges){
+  const shelf=$('badgeShelf');if(!shelf)return;
+  if(!badges.length){shelf.innerHTML='<div class="muted small">🏅 No badges yet — complete a challenge to earn your first.</div>';return}
+  shelf.innerHTML='<h3 style="margin:14px 0 4px">🏅 Earned badges ('+badges.length+')</h3><div class="badge-shelf">'+
+    badges.map(b=>`<div class="earned-badge"><span class="badge-emoji">${esc(b.emoji||'🏅')}</span><span>${esc(b.name)}<small>🏆 Completed ${esc(b.earned_on||'')}</small></span></div>`).join('')+'</div>';
 }
 function renderChallenges(){
   if(!el.challengesList)return;
   if(challengesError&&!challenges.length){
     el.challengesList.innerHTML=`<div class="notice">Challenges could not load (${esc(challengesError)}). They need the Phase 1 migration's challenges table.</div>`;
+    renderBadgeShelf(loadBadges());
     return;
   }
-  if(!challenges.length){
-    el.challengesList.innerHTML='<div class="muted">No challenges yet — create your first one below.</div>';
-    return;
-  }
-  el.challengesList.innerHTML=challenges.map(c=>{
+  let badges=loadBadges();
+  const today=new Date();today.setHours(0,0,0,0);
+  const visible=[];let expiredCount=0;
+  challenges.forEach(c=>{
     const r=computeChallenge(c);
+    if(r.complete)badges=awardBadge(c);
+    const end=challengeDateKey(c.ends_on);
+    const expired=!r.complete&&end&&new Date(end+'T12:00:00')<today;
+    if(expired){expiredCount++;return} /* past deadline, incomplete: expires and disappears, no badge */
+    visible.push({c,r});
+  });
+  renderBadgeShelf(badges);
+  if(!visible.length){
+    el.challengesList.innerHTML='<div class="muted">🎯 No active challenges — create your first one below.</div>'+
+      (expiredCount?`<div class="small muted" style="margin-top:8px">🍂 ${expiredCount} expired challenge${expiredCount===1?'':'s'} cleared — no badge earned.</div>`:'');
+    return;
+  }
+  el.challengesList.innerHTML=visible.map(({c,r})=>{
     const window=[c.starts_on,c.ends_on].filter(Boolean).map(d=>challengeDateKey(d)).join(' → ');
-    const days=r.complete?'Complete 🎉':(r.daysLeft==null?'':r.daysLeft<0?`Ended ${Math.abs(r.daysLeft)}d ago`:r.daysLeft===0?'Last day!':`${r.daysLeft} days left`);
-    return `<div class="challenge-item">
-      <div class="row between"><span><strong>${esc(c.name)}</strong> <span class="badge">${esc(challengeTypeLabel(c.type))}</span></span>
-      <button class="small-btn" onclick="deleteChallenge('${esc(c.id)}')" aria-label="Delete ${esc(c.name)}">Delete</button></div>
-      <div class="small muted" style="margin-top:4px">${window?esc(window)+' · ':''}${days}</div>
+    const days=r.complete?'🏆 Complete — badge earned!':(r.daysLeft==null?'':r.daysLeft===0?'⏰ Last day!':`⏳ ${r.daysLeft} days left`);
+    return `<div class="challenge-card">
+      <div class="row between"><h3>${challengeEmoji(c.type)} ${esc(c.name)}</h3>
+      <button class="small-btn" onclick="deleteChallenge('${esc(c.id)}')" aria-label="Delete ${esc(c.name)}">🗑️ Delete</button></div>
+      <div class="challenge-meta"><span class="badge">${esc(challengeTypeLabel(c.type))}</span> ${window?'📅 '+esc(window)+' · ':''}${days}</div>
       <div class="challenge-progress"><i style="width:${r.pct}%"></i></div>
-      <div class="small"><strong>${r.current} / ${r.target}</strong> · ${r.pct}%${r.complete?'':' · '+r.remaining+' to go'}</div>
-      ${r.detail?`<div class="small muted" style="margin-top:4px">${r.detail}</div>`:''}
+      <div class="challenge-count"><strong>${r.current} / ${r.target}</strong> · ${r.pct}%${r.complete?' 🎉':' · '+r.remaining+' to go'}</div>
+      ${r.detail?`<div class="muted" style="margin-top:6px">${r.detail}</div>`:''}
       ${r.extra||''}
     </div>`;
-  }).join('');
+  }).join('')+(expiredCount?`<div class="small muted" style="margin-top:8px">🍂 ${expiredCount} expired challenge${expiredCount===1?'':'s'} cleared — no badge earned.</div>`:'');
 }
 window.deleteChallenge=async id=>{
   const c=challenges.find(x=>String(x.id)===String(id));
@@ -1124,7 +1226,7 @@ async function createChallenge(){
   if(error)return status(el.challengeStatus,`Could not create challenge: ${error.message}`,'error');
   challenges.push(data);
   el.challengeName.value='';el.challengeGames.value='';
-  status(el.challengeStatus,'Challenge created.','ok');
+  status(el.challengeStatus,'🎉 New challenge created — find it under Your challenges above.','ok');
   renderChallenges();
 }
 function computePlayerStats(year){
@@ -1529,12 +1631,13 @@ window.__rankTest={rankEloDelta,pickRankPair,rankPool,rankSeedBonus,rankSeedElo,
 
 
 const PRIMARY_TABS=['tonight','queue','collection','plays'];
-const MORE_TABS={weight:'Weight',history:'History',timer:'Timer',ranking:'Ranking',settings:'Settings'};
-const SUB_TABS={health:{parent:'collection',label:'Collection Health',back:'← Collection'}};
-function showTab(name,opts){if(!document.getElementById('tab-'+name))name='tonight';const primary=PRIMARY_TABS.includes(name)?name:(SUB_TABS[name]?SUB_TABS[name].parent:'more');document.querySelectorAll('.tab').forEach(x=>{const on=x.dataset.tab===primary;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+name).classList.remove('hidden');const back=$('moreBack');if(back){const sub=SUB_TABS[name];const sec=sub||Object.prototype.hasOwnProperty.call(MORE_TABS,name);back.classList.toggle('hidden',!sec);if(sec){$('moreBackLabel').textContent=sub?sub.label:MORE_TABS[name];const bb=$('moreBackBtn');bb.textContent=sub?sub.back:'← More';bb.dataset.dest=sub?sub.parent:'more'}}if(name==='ranking'&&typeof refreshRankings==='function')refreshRankings();if(name==='settings'&&typeof refreshBggConnect==='function')refreshBggConnect();if(!opts||!opts.skipHash){try{history.replaceState(null,'','#'+name)}catch(e){}}window.scrollTo({top:0})}
+const MORE_TABS={settings:'Settings'};
+const SUB_TABS={weight:{parent:'collection',label:'⚖️ Weight',back:'← Collection'},health:{parent:'collection',label:'❤️ Collection Health',back:'← Collection'},history:{parent:'collection',label:'🕘 History',back:'← Collection'},timer:{parent:'collection',label:'⏱️ Timer',back:'← Collection'},ranking:{parent:'collection',label:'🏆 Ranking',back:'← Collection'}};
+function showTab(name,opts){if(!document.getElementById('tab-'+name))name='tonight';const primary=PRIMARY_TABS.includes(name)?name:(SUB_TABS[name]?SUB_TABS[name].parent:'more');document.querySelectorAll('.tab').forEach(x=>{const on=x.dataset.tab===primary;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('[data-side]').forEach(x=>{const on=x.dataset.side===name;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+name).classList.remove('hidden');const back=$('moreBack');if(back){const sub=SUB_TABS[name];const sec=sub||Object.prototype.hasOwnProperty.call(MORE_TABS,name);back.classList.toggle('hidden',!sec);if(sec){$('moreBackLabel').textContent=sub?sub.label:MORE_TABS[name];const bb=$('moreBackBtn');bb.textContent=sub?sub.back:'← More';bb.dataset.dest=sub?sub.parent:'more'}}if(name==='ranking'&&typeof refreshRankings==='function')refreshRankings();if(name==='settings'&&typeof refreshBggConnect==='function')refreshBggConnect();if(!opts||!opts.skipHash){try{history.replaceState(null,'','#'+name)}catch(e){}}window.scrollTo({top:0})}
 window.showTab=showTab;
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showTab(b.dataset.goto));
+document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>showTab(b.dataset.side));
 if($('moreBackBtn'))$('moreBackBtn').onclick=()=>showTab($('moreBackBtn').dataset.dest||'more');
 (function(){const fromHash=()=>{const n=(location.hash||'').replace(/^#/,'').replace(/^tab=/,'');return document.getElementById('tab-'+n)?n:null};const initial=fromHash();if(initial)showTab(initial,{skipHash:true});window.addEventListener('hashchange',()=>{const n=fromHash();if(n)showTab(n,{skipHash:true})})})();
 function showResetForm(){el.authCard.classList.add('hidden');el.app.classList.add('hidden');el.resetCard.classList.remove('hidden')}let isRecovery=location.hash.includes('type=recovery');if(isRecovery)showResetForm();async function sendPasswordReset(e){if(e)e.preventDefault();let email=el.email.value.trim();if(!email){email=(prompt('Enter the email address for your account:')||'').trim();if(!email)return status(el.authStatus,'Enter your email address to reset your password.','error');el.email.value=email}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://sjsfossil.github.io/bgg-game-spinner/'});if(error)return status(el.authStatus,error.message,'error');status(el.authStatus,'Password reset email sent to '+email+'. Check your inbox for the link.','ok')}async function saveNewPassword(){const pw=el.newPassword.value;if(!pw)return status(el.resetStatus,'Enter a new password.','error');const{error}=await sb.auth.updateUser({password:pw});if(error)return status(el.resetStatus,error.message,'error');el.newPassword.value='';await sb.auth.signOut();el.resetCard.classList.add('hidden');el.authCard.classList.remove('hidden');status(el.authStatus,'Your password was updated. Sign in with your new password.','ok')}el.forgotPassword.onclick=sendPasswordReset;el.savePassword.onclick=saveNewPassword;sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){isRecovery=true;showResetForm()}});el.signIn.onclick=async()=>{const{data,error}=await sb.auth.signInWithPassword({email:el.email.value.trim(),password:el.password.value});if(error)return status(el.authStatus,error.message,'error');enterApp(data.user)};el.signUp.onclick=async()=>{const email=el.email.value.trim(),password=el.password.value;if(!email||!password)return status(el.authStatus,'Enter an email and a password (at least 6 characters), then tap Create account.','error');el.signUp.disabled=true;try{const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://sjsfossil.github.io/bgg-game-spinner/'}});if(error)return status(el.authStatus,error.message,'error');if(data.session&&data.user){status(el.authStatus,'Account created!','ok');enterApp(data.user)}else status(el.authStatus,'Account created — check your email for a confirmation link, tap it, then come back and sign in.','ok')}finally{el.signUp.disabled=false}};el.onboardStart.onclick=onboardStart;el.onboardJoin.onclick=onboardJoin;el.onboardSignOut.onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.reload()};el.invitePartner.onclick=invitePartner;el.copyInvite.onclick=async()=>{try{await navigator.clipboard.writeText(el.inviteCodeOut.textContent);status(el.inviteStatus,'Code copied.','ok')}catch(e){status(el.inviteStatus,'Copy failed — long-press the code to copy it manually.','error')}};el.signOut.onclick=async()=>{await sb.auth.signOut();location.reload()}
