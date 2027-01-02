@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.35</title>
+<title>The Howling Meeple Companion v10.35.1</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -664,7 +664,7 @@ async function invitePartner(){el.invitePartner.disabled=true;try{const{data:cod
 async function fetchAllGames(){const all=[];let from=0;const page=1000;for(;;){const {data,error}=await sb.from('games').select('*').eq('household_id',householdId).order('name').range(from,from+page-1);if(error)return{data:all,error};all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
 async function fetchAllPlays(){const all=[];let from=0;const page=1000;for(;;){const {data,error}=await sb.from('game_plays').select('*').eq('household_id',householdId).order('played_at',{ascending:false}).order('id',{ascending:false}).range(from,from+page-1);if(error)return{data:all,error};all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
 async function fetchAllParticipants(){const all=[];let from=0;const page=1000;let scoped=true;for(;;){let q=sb.from('game_play_participants').select('*');if(scoped)q=q.eq('household_id',householdId);const {data,error}=await q.order('id').range(from,from+page-1);if(error){if(scoped&&from===0){scoped=false;continue}return{data:[],error:null}}all.push(...(data||[]));if(!data||data.length<page)break;from+=page}return{data:all,error:null}}
-async function loadAll(){status(el.syncStatus,'Loading household data…');const [g,p,d,q,s,pt,ch]=await Promise.all([fetchAllGames(),fetchAllPlays(),sb.from('game_decisions').select('*').eq('household_id',householdId).order('created_at',{ascending:false}),sb.from('game_night_queue').select('*').eq('household_id',householdId).order('position'),sb.from('household_settings').select('*').eq('household_id',householdId).maybeSingle(),fetchAllParticipants(),fetchChallenges()]);const failed=[g,p,d,q,s].find(result=>result.error);if(failed)return status(el.syncStatus,`Could not load household data: ${failed.error.message}`,'error');games=g.data||[];  plays=p.data||[];participants=pt.data||[];passes=(d.data||[]).filter(x=>x.decision==='pass');queue=q.data||[];if(s.data){el.mode.value=s.data.selection_mode||'recommended';el.scope.value=s.data.game_scope||'unplayed';el.players.value=s.data.player_count||'';el.time.value=s.data.available_minutes||'';el.dizedOnly.checked=Boolean(s.data.dized_only);el.bggUsername.value=s.data.bgg_username||''}highlightGameNightPreset();status(el.syncStatus,`Loaded ${games.length} games.`,'ok');try{const sn=await sb.from('collection_snapshots').select('*').eq('household_id',householdId).order('recorded_at');if(!sn.error)snapshots=sn.data||[];}catch(e){};renderAll();refreshBggConnect()}
+async function loadAll(){status(el.syncStatus,'Loading household data…');const [g,p,d,q,s,pt,ch]=await Promise.all([fetchAllGames(),fetchAllPlays(),sb.from('game_decisions').select('*').eq('household_id',householdId).order('created_at',{ascending:false}),sb.from('game_night_queue').select('*').eq('household_id',householdId).order('position'),sb.from('household_settings').select('*').eq('household_id',householdId).maybeSingle(),fetchAllParticipants(),fetchChallenges(),fetchBadges()]);const failed=[g,p,d,q,s].find(result=>result.error);if(failed)return status(el.syncStatus,`Could not load household data: ${failed.error.message}`,'error');games=g.data||[];  plays=p.data||[];participants=pt.data||[];passes=(d.data||[]).filter(x=>x.decision==='pass');queue=q.data||[];if(s.data){el.mode.value=s.data.selection_mode||'recommended';el.scope.value=s.data.game_scope||'unplayed';el.players.value=s.data.player_count||'';el.time.value=s.data.available_minutes||'';el.dizedOnly.checked=Boolean(s.data.dized_only);el.bggUsername.value=s.data.bgg_username||''}highlightGameNightPreset();status(el.syncStatus,`Loaded ${games.length} games.`,'ok');try{const sn=await sb.from('collection_snapshots').select('*').eq('household_id',householdId).order('recorded_at');if(!sn.error)snapshots=sn.data||[];}catch(e){};renderAll();refreshBggConnect()}
 
 function renderGoal(){const c=$('goalCard');if(!c)return;const year=new Date().getFullYear();const ownedBase=games.filter(g=>g.owned&&!String(g.item_type||'').toLowerCase().includes('expansion')).length;const autoGoal=Math.max(1,Math.ceil(ownedBase/3));let goal=autoGoal;try{const o=Number(localStorage.getItem('hm-goal-'+year+'-'+(householdId||'')));if(o>0)goal=o}catch(e){}
 const byId=new Map(games.map(g=>[String(g.id),g])),byBgg=new Map(games.filter(g=>g.bgg_id!=null).map(g=>[String(g.bgg_id),g]));
@@ -1137,15 +1137,38 @@ function challengeTypeLabel(type){
 function challengeEmoji(type){
   return {alphabet:'🔤',new_to_me:'🌱',nxn:'🔢',replay_stale:'🕸️',total_plays:'🎲'}[type]||'🏆';
 }
-/* v10.35 badges: earned badges persist per household in localStorage
-   (no DB migration needed); keyed by challenge id so awarding is
-   idempotent and a badge survives the challenge expiring/deleting. */
-function loadBadges(){try{return JSON.parse(localStorage.getItem('hm-badges-'+(householdId||''))||'[]')}catch(e){return[]}}
+/* v10.35.1 badges: stored in public.household_badges so they sync
+   across devices; localStorage is an offline cache/fallback and any
+   pre-sync local badges are merged up on load. Keyed by challenge id
+   so awarding is idempotent (unique household+challenge_key) and a
+   badge survives the challenge expiring/deleting. */
+let badgesCache=null,badgesDbOk=false;
+function loadLocalBadges(){try{return JSON.parse(localStorage.getItem('hm-badges-'+(householdId||''))||'[]')}catch(e){return[]}}
+function saveLocalBadges(badges){try{localStorage.setItem('hm-badges-'+(householdId||''),JSON.stringify(badges))}catch(e){}}
+function currentBadges(){if(badgesCache===null)badgesCache=loadLocalBadges();return badgesCache}
+function badgeRow(b){return{household_id:householdId,challenge_id:/^[0-9a-f-]{36}$/i.test(String(b.id))?b.id:null,challenge_key:String(b.id),name:b.name,type:b.type||null,emoji:b.emoji||null,earned_on:b.earned_on||new Date().toISOString().slice(0,10)}}
+async function fetchBadges(){
+  const local=loadLocalBadges();
+  try{
+    const {data,error}=await sb.from('household_badges').select('*').eq('household_id',householdId).order('earned_on',{ascending:true});
+    if(error)throw error;
+    badgesDbOk=true;
+    const byKey=new Map((data||[]).map(r=>[String(r.challenge_key),{id:r.challenge_key,name:r.name,type:r.type,emoji:r.emoji,earned_on:r.earned_on}]));
+    const localOnly=local.filter(b=>!byKey.has(String(b.id)));
+    if(localOnly.length){
+      const up=await sb.from('household_badges').upsert(localOnly.map(badgeRow),{onConflict:'household_id,challenge_key',ignoreDuplicates:true});
+      if(!up.error)localOnly.forEach(b=>byKey.set(String(b.id),b));
+    }
+    badgesCache=[...byKey.values()].sort((a,b)=>String(a.earned_on||'').localeCompare(String(b.earned_on||'')));
+    saveLocalBadges(badgesCache);
+  }catch(e){badgesDbOk=false;badgesCache=local}
+}
 function awardBadge(c){
-  const badges=loadBadges();
+  const badges=currentBadges();
   if(badges.some(b=>String(b.id)===String(c.id)))return badges;
-  badges.push({id:c.id,name:c.name,type:c.type,emoji:challengeEmoji(c.type),earned_on:new Date().toISOString().slice(0,10)});
-  try{localStorage.setItem('hm-badges-'+(householdId||''),JSON.stringify(badges))}catch(e){}
+  const badge={id:c.id,name:c.name,type:c.type,emoji:challengeEmoji(c.type),earned_on:new Date().toISOString().slice(0,10)};
+  badges.push(badge);saveLocalBadges(badges);
+  if(badgesDbOk)sb.from('household_badges').upsert(badgeRow(badge),{onConflict:'household_id,challenge_key',ignoreDuplicates:true}).then(()=>{},()=>{});
   return badges;
 }
 function renderBadgeShelf(badges){
@@ -1158,10 +1181,10 @@ function renderChallenges(){
   if(!el.challengesList)return;
   if(challengesError&&!challenges.length){
     el.challengesList.innerHTML=`<div class="notice">Challenges could not load (${esc(challengesError)}). They need the Phase 1 migration's challenges table.</div>`;
-    renderBadgeShelf(loadBadges());
+    renderBadgeShelf(currentBadges());
     return;
   }
-  let badges=loadBadges();
+  let badges=currentBadges();
   const today=new Date();today.setHours(0,0,0,0);
   const visible=[];let expiredCount=0;
   challenges.forEach(c=>{
