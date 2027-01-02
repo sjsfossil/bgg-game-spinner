@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.34.2</title>
+<title>The Howling Meeple Companion v10.34.3</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -845,9 +845,13 @@ function drawYearCard(stats){
   ctx.fillText('TOP GAMES',72,762);
   const maxTop=Math.max(1,...stats.topGames.map(g=>g.count));
   if(stats.topGames.length){
+    // Fit rows into 788..1062 so PLAYS BY MONTH heading (baseline 1104)
+    // never overlaps the last row, whatever the top-games count (max 5).
+    const n=stats.topGames.length,gap=5,avail=1062-788-gap*(n-1);
+    const heroH=Math.min(76,avail-(n-1)*44),restH=n>1?Math.min(48,(avail-heroH)/(n-1)):heroH;
     let rowY=788;
     stats.topGames.forEach((g,i)=>{
-      const hero=i===0,rowH=hero?86:54,thumb=hero?78:46,barH=hero?54:38,barY=rowY+(rowH-barH)/2;
+      const hero=i===0,rowH=hero?heroH:restH,thumb=Math.max(30,rowH-8),barH=Math.max(30,rowH-16),barY=rowY+(rowH-barH)/2;
       ctx.fillStyle='#c4b5fd';ctx.font='900 30px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
       ctx.fillText(String(i+1),72,rowY+rowH/2+11);
       drawCoverThumb(ctx,g,i,112,rowY+(rowH-thumb)/2,thumb);
@@ -857,21 +861,21 @@ function drawYearCard(stats){
       ctx.fillStyle='#f8fafc';ctx.font=`800 ${hero?32:28}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif`;
       ctx.fillText(fitCanvasText(ctx,g.name,barW-36),barX+18,barY+barH/2+11);
       ctx.textAlign='right';ctx.fillText(String(g.count),1008,barY+barH/2+11);ctx.textAlign='left';
-      rowY+=rowH+6;
+      rowY+=rowH+gap;
     });
   }else{
     ctx.fillStyle='#9fb0cc';ctx.font='700 30px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
     ctx.fillText('No plays logged this year yet.',72,830);
   }
   ctx.fillStyle='#f08aa4';ctx.font='900 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
-  ctx.fillText('PLAYS BY MONTH',72,1128);
+  ctx.fillText('PLAYS BY MONTH',72,1104);
   const maxMonth=Math.max(1,...stats.months),monthLabels=['J','F','M','A','M','J','J','A','S','O','N','D'];
   stats.months.forEach((count,i)=>{
-    const x=72+i*78,barH=count?Math.max(10,92*count/maxMonth):4,y=1240-barH;
+    const x=72+i*78,barH=count?Math.max(10,78*count/maxMonth):4,y=1236-barH;
     ctx.fillStyle=count?'#f08aa4':'rgba(159,176,204,.28)';
     roundedRect(ctx,x,y,48,barH,10);ctx.fill();
     ctx.fillStyle='#9fb0cc';ctx.font='800 22px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';ctx.textAlign='center';
-    ctx.fillText(monthLabels[i],x+24,1272);
+    ctx.fillText(monthLabels[i],x+24,1268);
     if(count){ctx.fillStyle='#f8fafc';ctx.font='800 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';ctx.fillText(String(count),x+24,y-8)}
     ctx.textAlign='left';
   });
