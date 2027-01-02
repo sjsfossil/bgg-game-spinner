@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>The Howling Meeple Companion v10.34</title>
+<title>The Howling Meeple Companion v10.34.1</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <style>
@@ -201,8 +201,8 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 @media(max-width:720px){.game-row{flex-wrap:wrap}.game-row>.row{margin-left:auto}.player-stats-controls{grid-template-columns:1fr}}
 </style>
 <style>
-/* v10.34 nav cut: Tonight / Collection / Plays / More */
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow:visible}
+/* v10.34.1 nav: Tonight / Queue / Collection / Plays / More (Queue restored per Mia) */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}
 .tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:1.02rem}
 .tab .tab-icon{font-size:1.15rem;line-height:1}
 .more-list{display:grid;gap:10px;margin-top:6px}
@@ -221,7 +221,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 @media(max-width:720px){
   .shell{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   .tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));top:auto;z-index:120;padding:6px;border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
-  .tab{flex-direction:column;gap:2px;min-height:58px;padding:7px 2px;font-size:.78rem;width:auto;border-radius:14px}
+  .tab{flex-direction:column;gap:2px;min-height:58px;padding:7px 1px;font-size:.72rem;width:auto;border-radius:14px}
   .tab .tab-icon{font-size:1.35rem}
   .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom:0}
   .more-item{width:100%}
@@ -237,6 +237,7 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <section id="app" class="hidden">
 <nav class="tabs" aria-label="Main">
 <button class="tab active" data-tab="tonight"><span class="tab-icon">🌙</span>Tonight</button>
+<button class="tab" data-tab="queue"><span class="tab-icon">📋</span>Queue</button>
 <button class="tab" data-tab="collection"><span class="tab-icon">📚</span>Collection</button>
 <button class="tab" data-tab="plays"><span class="tab-icon">🎲</span>Plays</button>
 <button class="tab" data-tab="more"><span class="tab-icon">☰</span>More</button>
@@ -244,7 +245,6 @@ body{background:radial-gradient(circle at 18% 0%,#111b31 0,#08101f 38%,#050a13 1
 <div id="moreBack" class="more-back hidden"><button type="button" id="moreBackBtn">← More</button><span class="more-back-label" id="moreBackLabel"></span></div>
 <section id="tab-more" class="tab-panel hidden">
 <div class="card"><h2>More</h2><div class="more-list">
-<button type="button" class="more-item" data-goto="queue"><span class="more-icon">📋</span><span class="more-text"><span class="more-label">Queue</span><span class="more-desc">Games lined up for game night</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="weight"><span class="more-icon">⚖️</span><span class="more-text"><span class="more-label">Weight</span><span class="more-desc">Browse by complexity, light to heavy</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="health"><span class="more-icon">❤️</span><span class="more-text"><span class="more-label">Collection Health</span><span class="more-desc">Duplicates, gaps and shelf stats</span></span><span class="more-chev">›</span></button>
 <button type="button" class="more-item" data-goto="history"><span class="more-icon">🕘</span><span class="more-text"><span class="more-label">History</span><span class="more-desc">Play history and pass history</span></span><span class="more-chev">›</span></button>
@@ -1525,8 +1525,8 @@ window.rankSkip=async()=>{
 window.__rankTest={rankEloDelta,pickRankPair,rankPool,rankSeedBonus,rankSeedElo,rankGameMinutes,rankEntry};
 
 
-const PRIMARY_TABS=['tonight','collection','plays'];
-const MORE_TABS={queue:'Queue',weight:'Weight',health:'Collection Health',history:'History',timer:'Timer',ranking:'Ranking',settings:'Settings'};
+const PRIMARY_TABS=['tonight','queue','collection','plays'];
+const MORE_TABS={weight:'Weight',health:'Collection Health',history:'History',timer:'Timer',ranking:'Ranking',settings:'Settings'};
 function showTab(name,opts){if(!document.getElementById('tab-'+name))name='tonight';const primary=PRIMARY_TABS.includes(name)?name:'more';document.querySelectorAll('.tab').forEach(x=>{const on=x.dataset.tab===primary;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$('tab-'+name).classList.remove('hidden');const back=$('moreBack');if(back){const sec=Object.prototype.hasOwnProperty.call(MORE_TABS,name);back.classList.toggle('hidden',!sec);if(sec)$('moreBackLabel').textContent=MORE_TABS[name]}if(name==='ranking'&&typeof refreshRankings==='function')refreshRankings();if(name==='settings'&&typeof refreshBggConnect==='function')refreshBggConnect();if(!opts||!opts.skipHash){try{history.replaceState(null,'','#'+name)}catch(e){}}window.scrollTo({top:0})}
 window.showTab=showTab;
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
